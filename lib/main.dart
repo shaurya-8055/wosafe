@@ -1,24 +1,15 @@
-import 'dart:async';
-
 // import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:wosafe/theme.dart';
 import 'package:wosafe/Dashboard/Dashboard.dart';
-import 'package:location/location.dart' as location_pkg;
-import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wosafe/Onboarding/onboarding_screen.dart';
-import 'package:wosafe/background_services.dart';
-import 'package:workmanager/workmanager.dart';
 
 // List<CameraDescription> cameras;
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
-  // Background service removed for stability; using Workmanager only
-  Workmanager().initialize(callbackDispatcher, isInDebugMode: true);
 
   // Set orientation preferences
   SystemChrome.setPreferredOrientations([
@@ -27,53 +18,6 @@ Future<void> main() async {
   ]).then((_) {
     runApp(MyApp());
   });
-}
-
-// Request location permissions after app starts
-Future<void> requestLocationPermissions() async {
-  try {
-    final location_pkg.Location location = location_pkg.Location();
-    bool serviceEnabled = await location.serviceEnabled();
-    if (!serviceEnabled) {
-      serviceEnabled = await location.requestService();
-    }
-
-    if (serviceEnabled) {
-      location_pkg.PermissionStatus permissionGranted = await location
-          .hasPermission();
-      if (permissionGranted == location_pkg.PermissionStatus.denied) {
-        await location.requestPermission();
-      }
-    }
-  } catch (e) {
-    print('Location permission error: $e');
-  }
-}
-
-// Request all app permissions
-Future<void> requestAllPermissions() async {
-  // Request location first
-  await requestLocationPermissions();
-
-  // Request other critical permissions
-  try {
-    Map<Permission, PermissionStatus> statuses = await [
-      Permission.contacts,
-      Permission.phone,
-      Permission.sms,
-      Permission.camera,
-      Permission.microphone,
-      Permission.storage,
-      Permission.notification,
-    ].request();
-
-    // Log permission results
-    statuses.forEach((permission, status) {
-      print('$permission: $status');
-    });
-  } catch (e) {
-    print('Permission request error: $e');
-  }
 }
 
 class MyApp extends StatefulWidget {
@@ -85,23 +29,11 @@ class MyApp extends StatefulWidget {
 
 class _MyAppState extends State<MyApp> {
   @override
-  void initState() {
-    super.initState();
-    // Request all permissions after UI is initialized
-    Future.delayed(Duration(milliseconds: 1000), () {
-      requestAllPermissions();
-    });
-  }
-
-  @override
   Widget build(BuildContext context) {
     return GetMaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'WoSafe',
-      theme: ThemeData(
-        fontFamily: GoogleFonts.poppins().fontFamily,
-        primarySwatch: Colors.blue,
-      ),
+      title: 'wosafe',
+      theme: W.theme(),
       home: FutureBuilder(
         future: isAppOpeningForFirstTime(),
         builder: (context, AsyncSnapshot<bool> snap) {

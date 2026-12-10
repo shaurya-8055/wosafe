@@ -1,12 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_spinkit/flutter_spinkit.dart';
-import 'package:fluttertoast/fluttertoast.dart';
-import 'package:location/location.dart';
-import 'package:another_telephony/telephony.dart';
-import 'package:lottie/lottie.dart';
+import 'package:wosafe/theme.dart';
+import 'package:wosafe/sos.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wosafe/Dashboard/ContactScreens/phonebook_view.dart';
 
@@ -20,28 +16,27 @@ class SafeHome extends StatefulWidget {
 class _SafeHomeState extends State<SafeHome> {
   bool getHomeSafeActivated = false;
   List<String> numbers = [];
-  Timer? timer;
+  // Static so the timer survives this widget being rebuilt (tab switches).
+  // ponytail: in-app timer stops when the app is killed; needs a foreground
+  // service for true background sharing.
+  static Timer? timer;
+  static String? sharingWith;
 
   checkGetHomeActivated() async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
 
-    setState(() {
-      getHomeSafeActivated = prefs.getBool("getHomeSafe") ?? false;
-    });
+    // A saved "on" without a live timer means the app was restarted.
+    final running = (prefs.getBool("getHomeSafe") ?? false) && timer != null;
+    prefs.setBool("getHomeSafe", running);
+    if (mounted) setState(() => getHomeSafeActivated = running);
   }
 
   changeStateOfHomeSafe(value) async {
-    if (value) {
-      Fluttertoast.showToast(msg: "Service Activated in Background!");
-    } else {
-      Fluttertoast.showToast(msg: "Service Disabled!");
-    }
+    toast(value ? "Location sent. Next update in 15 minutes" : "Stopped sharing your location");
     SharedPreferences prefs = await SharedPreferences.getInstance();
 
-    setState(() {
-      getHomeSafeActivated = value;
-      prefs.setBool("getHomeSafe", value);
-    });
+    prefs.setBool("getHomeSafe", value);
+    if (mounted) setState(() => getHomeSafeActivated = value);
   }
 
   @override
@@ -54,255 +49,188 @@ class _SafeHomeState extends State<SafeHome> {
     // }
   }
 
-  sendPeriodicMsg() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    List<String> numbers = prefs.getStringList("numbers") ?? [];
-    LocationData? myLocation;
-    String error;
-    Location location = new Location();
-    String link = '';
-    try {
-      myLocation = await location.getLocation();
-      var currentLocation = myLocation;
-
-      if (numbers.isEmpty) {
-        return Fluttertoast.showToast(
-          msg: 'No Contacts Found!',
-          backgroundColor: Colors.red,
-        );
-      } else {
-        //var coordinates =
-        //    Coordinates(currentLocation.latitude, currentLocation.longitude);
-        //var addresses =
-        //    await Geocoder.local.findAddressesFromCoordinates(coordinates);
-        // var first = addresses.first;
-        String li =
-            "http://maps.google.com/?q=${currentLocation.latitude},${currentLocation.longitude}";
-        link = "I am on my way, track me here\n$li";
-        for (int i = 0; i < numbers.length; i++) {
-          sendSMS(numbers[i].split("***")[1], link);
-        }
-      }
-    } on PlatformException catch (e) {
-      if (e.code == 'PERMISSION_DENIED') {
-        error = 'Please grant permission';
-        print('Error due to Denied: $error');
-      }
-      if (e.code == 'PERMISSION_DENIED_NEVER_ASK') {
-        error = 'Permission denied- please enable it from app settings';
-        print("Error due to not Asking: $error");
-      }
-      myLocation = null;
-    }
-  }
-
-  Future<void> sendSMS(String number, String msgText) async {
-    try {
-      await Telephony.instance.sendSms(to: number, message: msgText);
-      Fluttertoast.showToast(
-        msg: 'Alert Sent Successfully!',
-        backgroundColor: Colors.green,
-      );
-    } catch (e) {
-      Fluttertoast.showToast(
-        msg: 'Failed to send SMS. Please check network.',
-        backgroundColor: Colors.red,
-      );
-    }
+  static void sendPeriodicMsg(String number) {
+    sendSosSms("I am on my way, track me here", only: [number]);
   }
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 5),
-      child: InkWell(
-        onTap: () {
-          showModelSafeHome(getHomeSafeActivated);
-        },
-        child: Card(
-          elevation: 5,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Container(
-            height: 180,
-            width: MediaQuery.of(context).size.width * 0.7,
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(20)),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      ListTile(
-                        title: Text("Get Home Safe"),
-                        subtitle: Text("Share Location Periodically"),
-                      ),
-                      Visibility(
-                        visible: getHomeSafeActivated,
-                        child: Padding(
-                          padding: const EdgeInsets.all(18.0),
-                          child: Row(
-                            children: [
-                              SpinKitDoubleBounce(color: Colors.red, size: 15),
-                              SizedBox(width: 15),
-                              Text(
-                                "Currently Running...",
-                                style: TextStyle(
-                                  color: Colors.red,
-                                  fontSize: 10,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+      child: Tile(
+        color: W.sky,
+        onTap: () => showModelSafeHome(getHomeSafeActivated),
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          children: [
+            const IconBadge("assets/route.jpg", size: 46),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    "Get home safe",
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
                   ),
-                ),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(20),
-                  child: Image.asset("assets/route.jpg", height: 140),
-                ),
-              ],
+                  const Text(
+                    "Shares your location every 15 minutes",
+                    style: TextStyle(color: W.inkSoft, fontSize: 13.5),
+                  ),
+                ],
+              ),
             ),
-          ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: getHomeSafeActivated ? W.skyDeep : Colors.white.withValues(alpha: 0.7),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                getHomeSafeActivated ? "On" : "Off",
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12.5,
+                  color: getHomeSafeActivated ? Colors.white : W.inkSoft,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  showModelSafeHome(bool processRunning) async {
-    int selectedContact = -1;
-    bool getHomeActivated = processRunning;
-    showModalBottomSheet(
-      backgroundColor: Colors.transparent,
-      enableDrag: true,
-      isScrollControlled: true,
-      isDismissible: true,
-      context: context,
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (BuildContext context, StateSetter setModalState) {
-            return Container(
-              height: MediaQuery.of(context).size.height / 1.4,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.only(
-                  topLeft: Radius.circular(30),
-                  topRight: Radius.circular(30),
-                ),
-              ),
-              child: Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 10.0),
-                    child: Row(
-                      children: [
-                        Expanded(child: Divider(indent: 20, endIndent: 20)),
-                        Text("Get Home Safe"),
-                        Expanded(child: Divider(indent: 20, endIndent: 20)),
-                      ],
-                    ),
-                  ),
-                  Container(
-                    margin: EdgeInsets.symmetric(horizontal: 15),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(20),
-                      color: Color(0xFFF5F4F6),
-                    ),
-                    child: SwitchListTile(
-                      secondary: Lottie.asset("assets/routes.json"),
-                      value: getHomeActivated,
-                      onChanged: (val) async {
-                        if (val && selectedContact == -1) {
-                          Fluttertoast.showToast(
-                            msg: "Please select one contact!",
-                          );
-                          return;
-                        }
-                        setModalState(() {
-                          getHomeActivated = val;
-                        });
-                        if (getHomeActivated) {
-                          changeStateOfHomeSafe(true);
-                          timer = Timer.periodic(
-                            Duration(minutes: 15),
-                            (Timer t) => sendPeriodicMsg(),
-                          );
-                        } else {
-                          changeStateOfHomeSafe(false);
-                          timer?.cancel();
-                          // await Workmanager().cancelByTag("3");
-                        }
-                      },
-                      subtitle: Text(
-                        "Your location will be shared with one of your contacts every 15 minutes",
+  void _start(String entry) {
+    final number = numbersFrom([entry]).firstOrNull;
+    if (number == null) {
+      toast("That contact has no phone number", bad: true);
+      return;
+    }
+    sharingWith = entry.split("***").first;
+    timer?.cancel();
+    sendPeriodicMsg(number);
+    timer = Timer.periodic(
+      const Duration(minutes: 15),
+      (_) => sendPeriodicMsg(number),
+    );
+    changeStateOfHomeSafe(true);
+  }
+
+  void _stop() {
+    timer?.cancel();
+    timer = null;
+    sharingWith = null;
+    changeStateOfHomeSafe(false);
+  }
+
+  Future<void> showModelSafeHome(bool _) async {
+    final contacts = await getSOSNumbers();
+    if (!mounted) return;
+    String? picked;
+    showSheet(
+      context,
+      title: "Get home safe",
+      hint:
+          "Sends your location to one person now, then every 15 minutes while wosafe is open.",
+      builder: (c, set) {
+        if (getHomeSafeActivated) {
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Tile(
+                color: W.mint,
+                child: Row(
+                  children: [
+                    InitialAvatar(sharingWith ?? "?"),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Text(
+                        "Sharing with ${sharingWith ?? "your contact"}",
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                        ),
                       ),
                     ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: W.coral),
+                onPressed: () {
+                  _stop();
+                  Navigator.pop(c);
+                },
+                child: const Text("Stop sharing"),
+              ),
+            ],
+          );
+        }
+        if (contacts.isEmpty) {
+          return Tile(
+            color: W.butter,
+            onTap: () {
+              Navigator.pop(c);
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const PhoneBook()),
+              );
+            },
+            child: const Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    "Add at least one SOS contact first",
+                    style: TextStyle(fontWeight: FontWeight.w700),
                   ),
-                  Expanded(
-                    child: FutureBuilder(
-                      future: getSOSNumbers(),
-                      builder: (context, AsyncSnapshot<List<String>> snapshot) {
-                        if (snapshot.hasData &&
-                            (snapshot.data?.isNotEmpty ?? false)) {
-                          return ListView.separated(
-                            itemCount: snapshot.data?.length ?? 0,
-                            separatorBuilder: (context, index) {
-                              return Divider(indent: 20, endIndent: 20);
-                            },
-                            itemBuilder: (context, index) {
-                              String contactData = snapshot.data![index];
-                              return ListTile(
-                                onTap: () {
-                                  setModalState(() {
-                                    selectedContact = index;
-                                  });
-                                },
-                                leading: CircleAvatar(
-                                  backgroundImage: AssetImage(
-                                    "assets/user.png",
-                                  ),
-                                ),
-                                title: Text(contactData.split("***")[0]),
-                                subtitle: Text(contactData.split("***")[1]),
-                                trailing: selectedContact == index
-                                    ? Icon(
-                                        Icons.check_circle,
-                                        color: Colors.green,
-                                      )
-                                    : null,
-                              );
-                            },
-                          );
-                        } else {
-                          return ListTile(
-                            onTap: () {
-                              Navigator.pop(context);
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => PhoneBook(),
-                                ),
-                              );
-                            },
-                            title: Text("No contact found!"),
-                            subtitle: Text("Please add atleast one Contact"),
-                            trailing: Icon(
-                              Icons.arrow_forward_ios_rounded,
-                              color: Colors.grey,
-                            ),
-                          );
-                        }
-                      },
+                ),
+                Icon(Icons.chevron_right_rounded),
+              ],
+            ),
+          );
+        }
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              "Who should get your location?",
+              style: TextStyle(fontWeight: FontWeight.w700, color: W.inkSoft),
+            ),
+            const SizedBox(height: 10),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final e in contacts)
+                    ContactRow(
+                      e,
+                      selected: picked == e,
+                      onTap: () => set(() => picked = e),
+                      trailing: Icon(
+                        picked == e
+                            ? Icons.radio_button_checked_rounded
+                            : Icons.radio_button_off_rounded,
+                        color: picked == e ? W.lavenderDeep : W.inkSoft,
+                      ),
                     ),
-                  ),
                 ],
               ),
-            );
-          },
+            ),
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: picked == null
+                  ? null
+                  : () {
+                      _start(picked!);
+                      Navigator.pop(c);
+                    },
+              child: const Text("Start sharing"),
+            ),
+          ],
         );
       },
     );

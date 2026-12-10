@@ -1,28 +1,24 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter_ringtone_player/flutter_ringtone_player.dart';
+import 'package:wosafe/theme.dart';
 
-// ignore: must_be_immutable
 class FakeCallScreen extends StatefulWidget {
   static final String route = '/fakeCallScreen';
 
-  String? fakeCallerName;
+  final String callerName;
 
-  FakeCallScreen();
+  const FakeCallScreen({super.key, this.callerName = 'Mom'});
 
   @override
-  _FakeCallScreenState createState() => _FakeCallScreenState();
+  State<FakeCallScreen> createState() => _FakeCallScreenState();
 }
 
 class _FakeCallScreenState extends State<FakeCallScreen> {
-  String fakeCallerName = "Shaurya";
   final FlutterRingtonePlayer _ringtonePlayer = FlutterRingtonePlayer();
-
-  // _FakeCallScreenState({@required this.fakeCallerName});
+  bool _answered = false;
 
   @override
   void initState() {
-    // TODO: implement initState
     super.initState();
     _ringtonePlayer.play(
       android: AndroidSounds.ringtone,
@@ -34,7 +30,6 @@ class _FakeCallScreenState extends State<FakeCallScreen> {
 
   @override
   void dispose() {
-    // TODO: implement dispose
     _ringtonePlayer.stop();
     super.dispose();
   }
@@ -42,61 +37,90 @@ class _FakeCallScreenState extends State<FakeCallScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-      floatingActionButton: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: <Widget>[
-          FloatingActionButton(
-            heroTag: 1,
-            backgroundColor: Colors.redAccent,
-            onPressed: () {
-              _ringtonePlayer.stop();
-              Navigator.pop(context);
-            },
-            child: Icon(Icons.call_end_rounded),
-          ),
-          FloatingActionButton(
-            heroTag: 2,
-            backgroundColor: Color.fromRGBO(0, 250, 0, 0.9),
-            onPressed: () {},
-            child: Icon(Icons.phone),
-          ),
-        ],
-      ),
-      body: Container(
-        decoration: BoxDecoration(
-          image: DecorationImage(
-            image: ExactAssetImage('assets/fakeCallBG.jpg'),
-            fit: BoxFit.cover,
+      backgroundColor: W.ink,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 80, 20, 48),
+          child: Column(
+            children: <Widget>[
+              Text(
+                _answered ? 'Connected' : 'Incoming call',
+                style: const TextStyle(color: Colors.white70, fontSize: 16),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                widget.callerName,
+                textAlign: TextAlign.center,
+                style: W.display(40, color: Colors.white),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Mobile',
+                style: TextStyle(color: Colors.white54, fontSize: 15),
+              ),
+              const SizedBox(height: 48),
+              const CircleAvatar(
+                radius: 56,
+                backgroundColor: Colors.white12,
+                child: Icon(Icons.person, size: 64, color: Colors.white70),
+              ),
+              const Spacer(),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: <Widget>[
+                  _callButton(
+                    label: 'Decline',
+                    icon: Icons.call_end_rounded,
+                    color: const Color(0xFFE53935),
+                    onTap: () {
+                      _ringtonePlayer.stop();
+                      Navigator.pop(context);
+                    },
+                  ),
+                  if (!_answered)
+                    _callButton(
+                      label: 'Accept',
+                      icon: Icons.phone,
+                      color: const Color(0xFF34C759),
+                      onTap: () {
+                        _ringtonePlayer.stop();
+                        setState(() => _answered = true);
+                      },
+                    ),
+                ],
+              ),
+            ],
           ),
         ),
-        child: Column(
-          children: <Widget>[
-            SizedBox(height: 100.0),
-            Container(
-              alignment: Alignment.center,
-              padding: EdgeInsets.all(20.0),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.black,
-              ),
-              child: Icon(
-                Icons.person,
-                size: 50.0,
-                color: const Color.fromRGBO(253, 200, 4, 1.0),
-              ),
-            ),
-            Container(
-              alignment: Alignment.center,
-              margin: EdgeInsets.only(top: 10.0),
-              child: Text(
-                fakeCallerName,
-                style: TextStyle(color: Colors.black, fontSize: 25.0),
-              ),
-            ),
-          ],
-        ),
       ),
+    );
+  }
+
+  Widget _callButton({
+    required String label,
+    required IconData icon,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Material(
+          color: color,
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onTap,
+            child: SizedBox(
+              width: 72,
+              height: 72,
+              child: Icon(icon, color: Colors.white, size: 32),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text(label, style: const TextStyle(color: Colors.white70)),
+      ],
     );
   }
 }

@@ -1,575 +1,333 @@
-import 'dart:math';
-
-import 'package:flutter_phone_direct_caller/flutter_phone_direct_caller.dart';
-import 'package:fluttertoast/fluttertoast.dart';
-// Alan voice native plugin removed due to JVM target conflicts; using web overlay.
-import 'package:wosafe/alan/alan_web_overlay.dart';
 import 'package:audioplayers/audioplayers.dart';
-import 'package:blurry/blurry.dart';
-import 'package:avatar_glow/avatar_glow.dart';
-import 'package:battery_plus/battery_plus.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:wosafe/Dashboard/ContactScreens/phonebook_view.dart';
+import 'package:flutter_phone_direct_caller/flutter_phone_direct_caller.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:wosafe/Dashboard/DashWidgets/SafeHome.dart';
 import 'package:wosafe/Dashboard/DashWidgets/Scream.dart';
-import 'package:wosafe/Dashboard/Dashboard.dart';
-import 'package:wosafe/Dashboard/Settings/SettingsScreen.dart';
 import 'package:wosafe/Fake%20call/fake.dart';
+import 'package:wosafe/HiddenCamera/spy_check.dart';
 import 'package:wosafe/SelfDefence/ho.dart';
 import 'package:wosafe/SwipeButton.dart';
-import 'package:wosafe/Dashboard/Articles%20-%20SafeCarousel/AllArticles.dart';
-import 'package:wosafe/Dashboard/DashWidgets/BookCab.dart';
-import 'package:wosafe/Dashboard/DashWidgets/DashAppbar.dart';
-import 'package:wosafe/Dashboard/DashWidgets/Emergency.dart';
-import 'package:wosafe/Dashboard/DashWidgets/LiveSafe.dart';
-import 'package:wosafe/Dashboard/Articles%20-%20SafeCarousel/SafeCarousel.dart';
-import 'package:wosafe/Dashboard/DashWidgets/OtherFeature.dart';
-import 'package:wosafe/Dashboard/DashWidgets/SafeHome.dart';
-import 'package:url_launcher/url_launcher.dart';
-import '../HiddenCamera/detection.dart';
+import 'package:wosafe/blog/blog_screen.dart';
+import 'package:wosafe/plate/plate_screen.dart';
+import 'package:wosafe/theme.dart';
+
+// (name, number to dial, number as shown, tint, ink, icon)
+const _helplines = [
+  ("Women in distress", "1091", "1091", W.blush, W.coral, "assets/women.png"),
+  ("Emergency", "112", "112", W.lavender, W.lavenderDeep, "assets/icons/alert1.png"),
+  ("Mahila helpline", "181", "181", W.peach, W.peachDeep, "assets/icons/phone.png"),
+  ("Cyber crime", "1930", "1930", W.sky, W.skyDeep, "assets/spy.png"),
+  ("Ambulance", "102", "102", W.mint, W.mintDeep, "assets/ambulance.png"),
+  ("Fire brigade", "101", "101", W.butter, W.butterDeep, "assets/flame.png"),
+];
 
 class Home extends StatefulWidget {
   const Home({Key? key}) : super(key: key);
 
   @override
-  _HomeState createState() => _HomeState();
+  State<Home> createState() => _HomeState();
 }
 
 class _HomeState extends State<Home> {
-  var battery = Battery();
-  var batteryPercentage = 0;
-  var alertState = false;
   final player = AudioPlayer();
-  int check = 1;
-  int quoteIndex = 0;
+  bool sirenOn = false;
 
-  // Alan SDK key kept separate for easy rotation if needed.
-  // Current key shows 404 errors - may be invalid/expired
-  // To fix: Create new project at studio.alan.app and replace this key
-  static const String _alanSdkKey =
-      '91ee9210fdb5953f9d7e240bf03560242e956eca572e1d8b807a3e2338fdd0dc/stage';
   @override
-  void initState() {
-    super.initState();
-    // _checkOpening();
-    // _initAlan(); // Using web overlay instead of native plugin
-    alertState = false;
-    getRandomInt(false);
+  void dispose() {
+    player.dispose();
+    super.dispose();
   }
 
-  void _onAlanCommand(Map<String, dynamic> command) {
-    _handleCommand(command);
+  void _toggleSiren() {
+    sirenOn ? player.stop() : player.play(AssetSource('emergency.mp3'));
+    player.setReleaseMode(ReleaseMode.loop);
+    setState(() => sirenOn = !sirenOn);
   }
 
-  _handleCommand(Map<String, dynamic> response) {
-    switch (response["command"]) {
-      case "fakenow":
-        Navigator.of(
-          context,
-        ).push(MaterialPageRoute(builder: (context) => Fake()));
-        break;
-      case "siren":
-        if (alertState) {
-          player.stop();
-          setState(() {
-            alertState = false;
-          });
-        } else {
-          player.play(AssetSource('emergency.mp3'));
-          setState(() {
-            alertState = true;
-          });
-        }
-        // Get.back();
-        break;
-      case "alert":
-        // setState(() {divi
-        // bgColor = Colors.yellow;
-        // });
+  void _push(Widget page) =>
+      Navigator.push(context, CupertinoPageRoute(builder: (_) => page));
 
-        break;
-      case "report":
-        _callNumber("7827170170");
-        break;
-      case "helpline":
-        _callNumber("1091");
-        break;
-      case "police":
-        _callNumber("100");
-        break;
-      case "spycam":
-        Navigator.of(
-          context,
-        ).push(MaterialPageRoute(builder: (context) => LiveFeed()));
-        break;
-      case "home":
-        Navigator.of(
-          context,
-        ).push(MaterialPageRoute(builder: (context) => Dashboard()));
-        break;
-      case "contact":
-        Navigator.of(
-          context,
-        ).push(MaterialPageRoute(builder: (context) => PhoneBook()));
-        break;
-      case "defence":
-        Navigator.of(
-          context,
-        ).push(MaterialPageRoute(builder: (context) => Ho()));
-        break;
-      case "setting":
-        Navigator.of(
-          context,
-        ).push(MaterialPageRoute(builder: (context) => SettingsScreen()));
-        break;
-      case "pstation":
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (context) => openMap("Police Stations near me"),
-          ),
-        );
-        break;
-      case "article":
-        Navigator.of(
-          context,
-        ).push(MaterialPageRoute(builder: (context) => AllArticles()));
-        break;
-      case "cab":
-        _openrl(
-          "https://play.google.com/store/apps/details?id=com.ubercab&gl=US",
-        );
-        break;
-      case "disable":
-        // For web overlay, no deactivate API; could hide overlay via state if implemented.
-        break;
-      default:
-        print("no match found");
-        break;
-    }
+  Future<void> _openMap(String query) async {
+    final ok = await launchUrl(
+      Uri.parse('https://www.google.com/maps/search/?api=1&query=$query'),
+      mode: LaunchMode.externalApplication,
+    );
+    if (!ok) toast("Couldn't open Maps. Call 112 if urgent.", bad: true);
   }
 
-  getRandomInt(fromClick) {
-    Random rnd = Random();
-
-    quoteIndex = rnd.nextInt(4);
-    if (mounted && fromClick) {
-      setState(() {});
-    }
-  }
+  Future<void> _openStore(String package) => launchUrl(
+    Uri.parse('https://play.google.com/store/apps/details?id=$package'),
+    mode: LaunchMode.externalApplication,
+  );
 
   @override
   Widget build(BuildContext context) {
-    // if(check==1){
-    //   Future.delayed(Duration.zero, () => showLocAlert(context));
-    //   setState(() {
-    //     check++;
-    //   });
-    // }
-    // if(batteryPercentage<=15){
-    //   showAlert(context);
-    // }
-    return Stack(
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 24),
       children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            DashAppbar(getRandomInt: getRandomInt, quoteIndex: quoteIndex),
-            Expanded(
-              child: ListView(
-                shrinkWrap: true,
-                children: [
-                  SafeCarousel(),
-                  TextButton(
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (context) => AllArticles()),
-                      );
-                    },
-                    child: Align(
-                      alignment: Alignment.topRight,
-                      child: Text("See More", textAlign: TextAlign.end),
-                    ),
-                  ),
-                  // Text("${batteryPercentage}"),
-                  // SizedBox(height: 1),
-                  SizedBox(
-                    height: MediaQuery.of(context).size.height / 6,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        GestureDetector(
-                          onTap: () {
-                            if (alertState) {
-                              player.stop();
-                              setState(() {
-                                alertState = false;
-                              });
-                            } else {
-                              player.play(AssetSource('emergency.mp3'));
-                              setState(() {
-                                alertState = true;
-                              });
-                            }
-                          },
-                          child: AvatarGlow(
-                            glowColor: Colors.redAccent,
-                            duration: Duration(milliseconds: 2000),
-                            repeat: true,
-                            child: Material(
-                              // Replace this child with your own
-                              elevation: 8.0,
-                              shape: CircleBorder(),
-                              child: CircleAvatar(
-                                backgroundColor: Colors.redAccent[100],
-                                child: Image.asset(
-                                  'assets/siren.png',
-                                  height: 60,
-                                ),
-                                radius: 40.0,
-                              ),
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          child: Container(
-                            padding: EdgeInsets.all(10),
-                            margin: EdgeInsets.only(left: 0),
-                            height: 60,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.only(
-                                topLeft: Radius.circular(20),
-                                bottomLeft: Radius.circular(20),
-                              ),
-                              gradient: LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [
-                                  Color(0xFFFD8080),
-                                  Color(0xFFFB8580),
-                                  Color(0xFFFBD079),
-                                ],
-                              ),
-                            ),
-                            width: MediaQuery.of(context).size.width / 1.8,
-                            // color: Colors.orange,
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Icon(
-                                  Icons.arrow_left,
-                                  size: 37,
-                                  color: Colors.white,
-                                ),
-                                Padding(
-                                  padding: const EdgeInsets.only(right: 42.0),
-                                  child: Text(
-                                    "Danger Siren",
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 17,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                    textAlign: TextAlign.right,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Column(
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.all(8.0),
-                              child: Text(
-                                "Emergency",
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 20,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  Emergency(),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Column(
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.all(8.0),
-                              child: Text(
-                                "Other Features",
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 20,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  OtherFeature(),
-                  // SizedBox(
-                  //   height: MediaQuery.of(context).size.height/6,
-                  //   child: Row(
-                  //     mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  //     children: [
-                  //       GestureDetector(
-                  //         onTap: (){
-                  //           Navigator.of(context).push(MaterialPageRoute(builder: (context) => Fake()));
-                  //         },
-                  //         child: AvatarGlow(
-                  //           glowColor: Colors.blue,
-                  //           endRadius: 90.0,
-                  //           duration: Duration(milliseconds: 2000),
-                  //           repeat: true,
-                  //           showTwoGlows: true,
-                  //           repeatPauseDuration: Duration(milliseconds: 100),
-                  //           child: Material(     // Replace this child with your own
-                  //             elevation: 8.0,
-                  //             shape: CircleBorder(),
-                  //             child: CircleAvatar(
-                  //               backgroundColor: Colors.blueAccent[100],
-                  //               child: Image.asset(
-                  //                 'assets/call.png',
-                  //                 height: 60,
-                  //               ),
-                  //               radius: 40.0,
-                  //             ),
-                  //           ),
-                  //         ),
-                  //       ),
-                  //       Expanded(
-                  //         child: Container(
-                  //             padding: EdgeInsets.all(10),
-                  //             margin: EdgeInsets.only(left: 0),
-                  //             height: 60,
-                  //             decoration: BoxDecoration(
-                  //               borderRadius: BorderRadius.only(topLeft: Radius.circular(20),bottomLeft: Radius.circular(20)),
-                  //               gradient: LinearGradient(
-                  //                 begin: Alignment.topLeft,
-                  //                 end: Alignment.bottomRight,
-                  //                 colors: [
-                  //                   Color(0xFFFD8080),
-                  //                   Color(0xFFFB8580),
-                  //                   Color(0xFFFBD079),
-                  //                 ],
-                  //               ),
-                  //             ),
-                  //             width: MediaQuery.of(context).size.width/1.8,
-                  //             // color: Colors.orange,
-                  //             child: Row(
-                  //               mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  //               children: [
-                  //                 Icon(Icons.arrow_left,size: 37,color: Colors.white,),
-                  //                 Padding(
-                  //                   padding: const EdgeInsets.only(right: 42.0),
-                  //                   child: Text("Fake Call",style: TextStyle(color: Colors.white,fontSize: 17,fontWeight: FontWeight.bold,),textAlign: TextAlign.right,),
-                  //                 ),
-                  //               ],
-                  //             )
-                  //         ),
-                  //       ),
-                  //     ],
-                  //   ),
-                  // ),
-                  Padding(
-                    padding: const EdgeInsets.only(
-                      left: 16.0,
-                      bottom: 10,
-                      top: 10,
-                    ),
-                    child: Text(
-                      "Book Cab",
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 20,
-                      ),
-                    ),
-                  ),
-                  BookCab(),
-
-                  Padding(
-                    padding: const EdgeInsets.only(
-                      left: 16.0,
-                      bottom: 10,
-                      top: 10,
-                    ),
-                    child: Text(
-                      "Explore LiveSafe",
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 20,
-                      ),
-                    ),
-                  ),
-                  LiveSafe(),
-                  Padding(
-                    padding: const EdgeInsets.only(
-                      left: 16.0,
-                      bottom: 10,
-                      top: 10,
-                    ),
-                    child: Text(
-                      "Be Nirbhaya With",
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 20,
-                      ),
-                    ),
-                  ),
-                  Scream(),
-                  SafeHome(),
-                  SwipeButtonDemo(
-                    pageRoute: "/fifth",
-                    buttonTitle: "Swipe to report incident",
-                  ),
-                  Image.asset(
-                    "assets/bk_women.png",
-                    height: MediaQuery.of(context).size.height / 7,
-                  ),
-                ],
+        // Greeting
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                "Welcome to wosafe",
+                style: TextStyle(color: W.inkSoft, fontSize: 15),
               ),
-            ),
-          ],
-        ),
-        // Alan web overlay positioned bottom left similar to native button.
-        Positioned(
-          left: 8,
-          bottom: 8,
-          child: AlanWebOverlay(
-            apiKey: _alanSdkKey,
-            onCommand: _onAlanCommand,
-            width: 120,
-            height: 120,
+              const SizedBox(height: 2),
+              Text("Stay safe today", style: W.display(27)),
+            ],
           ),
+        ),
+        const SizedBox(height: 20),
+
+        // Siren
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Tile(
+            color: sirenOn ? W.coral : W.blush,
+            onTap: _toggleSiren,
+            padding: const EdgeInsets.fromLTRB(14, 14, 20, 14),
+            child: Row(
+              children: [
+                const IconBadge("assets/siren.png", size: 52),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        sirenOn ? "Siren is playing" : "Danger siren",
+                        style: W.display(
+                          19,
+                          color: sirenOn ? Colors.white : W.ink,
+                        ),
+                      ),
+                      Text(
+                        sirenOn
+                            ? "Tap to stop"
+                            : "Plays a loud alarm to draw attention",
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          color: sirenOn ? Colors.white : W.inkSoft,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(
+                  sirenOn ? Icons.stop_rounded : Icons.volume_up_rounded,
+                  color: sirenOn ? Colors.white : W.coral,
+                  size: 28,
+                ),
+              ],
+            ),
+          ),
+        ),
+
+        // Helplines
+        const SectionTitle("Call for help", hint: "One tap dials the number"),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: GridView.count(
+            crossAxisCount: 2,
+            shrinkWrap: true,
+            padding: EdgeInsets.zero,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+            childAspectRatio: 1.4,
+            children: [
+              for (final h in _helplines)
+                Tile(
+                  color: h.$4,
+                  onTap: () => FlutterPhoneDirectCaller.callNumber(h.$2),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      IconBadge(h.$6, size: 40),
+                      const Spacer(),
+                      Text(h.$3, style: W.display(30, color: h.$5)),
+                      Text(
+                        h.$1,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+        // Alerts
+        const SectionTitle(
+          "Auto alerts",
+          hint: "Work while wosafe is open",
+        ),
+        const Scream(),
+        const SafeHome(),
+
+        // Tools
+        const SectionTitle("Safety tools"),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Column(
+            children: [
+              _tool("Fake call", "Get a pretend call to leave a situation",
+                  "assets/call.png", W.lavender, () => _push(Fake())),
+              _tool("Spy camera check", "4 quick checks for hidden cameras",
+                  "assets/camera.png", W.mint, () => _push(const SpyCheckScreen())),
+              _tool("Cab number plate", "Read a cab's plate and text it to your contacts",
+                  "", W.sky, () => _push(const PlateScreen()),
+                  glyph: Icons.local_taxi_rounded),
+              _tool("Self defence", "Short videos of moves that work",
+                  "assets/self.png", W.peach, () => _push(Ho())),
+              _tool(
+                "Report to NCW",
+                "File a complaint with the National Commission for Women",
+                "assets/indian.png",
+                W.butter,
+                () => launchUrl(
+                  Uri.parse(
+                    "https://ncwapps.nic.in/onlinecomplaintsv2/frmInstructions.aspx",
+                  ),
+                  mode: LaunchMode.externalApplication,
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        // Nearby
+        const SectionTitle("Nearby places", hint: "Opens in Google Maps"),
+        _chips([
+          ("Police", "assets/police-badge.png", () => _openMap("Police stations near me")),
+          ("Hospitals", "assets/hospital.png", () => _openMap("Hospitals near me")),
+          ("Pharmacies", "assets/pharmacy.png", () => _openMap("Pharmacies near me")),
+          ("Bus stops", "assets/bus-stop.png", () => _openMap("Bus stations near me")),
+        ]),
+
+        const SectionTitle("Book a cab"),
+        _chips([
+          ("Uber", "assets/uber.png", () => _openStore("com.ubercab")),
+          ("Ola", "assets/ola.png", () => _openStore("com.olacabs.customer")),
+          ("Rapido", "assets/rapido.png", () => _openStore("com.rapido.passenger")),
+        ]),
+
+        // Reading
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 28, 8, 12),
+          child: Row(
+            children: [
+              Expanded(child: Text("Articles", style: W.display(21))),
+              TextButton(
+                onPressed: () => _push(const BlogScreen()),
+                child: const Text("See all"),
+              ),
+            ],
+          ),
+        ),
+        const BlogPreview(),
+        const SizedBox(height: 16),
+        const SwipeButtonDemo(
+          pageRoute: "/fifth",
+          buttonTitle: "Swipe to call the NCW helpline",
         ),
       ],
     );
   }
 
-  void showLocAlert(BuildContext context) {
-    Blurry(
-      title: 'Arm - Hands Free',
-      themeColor: Colors.pink.shade200,
-      barrierColor: Colors.pink.shade200,
-      // layoutType: LayoutType.center,
-      description:
-          'We have provided you a personalized coversational AI to automate your interactions and provide personalized experience',
-      icon: Icons.adjust_rounded,
-      popupHeight: MediaQuery.of(context).size.height / 3.1,
-      confirmButtonText: 'OK',
-      onConfirmButtonPressed: () {
-        Navigator.pop(context);
-      },
-    ).show(context);
+  Widget _tool(
+    String title,
+    String hint,
+    String icon,
+    Color color,
+    VoidCallback onTap, {
+    IconData? glyph, // Material icon in place of a PNG [icon]
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Tile(
+        color: color,
+        onTap: onTap,
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          children: [
+            glyph == null
+                ? IconBadge(icon, size: 46)
+                : Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.75),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(glyph, color: W.skyDeep, size: 26),
+                  ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 16,
+                    ),
+                  ),
+                  Text(
+                    hint,
+                    style: const TextStyle(color: W.inkSoft, fontSize: 13.5),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded, color: W.inkSoft),
+          ],
+        ),
+      ),
+    );
   }
 
-  // void showAlert(BuildContext context) {
-  //   showDialog(
-  //       // barrierColor: Colors.red,
-  //       context: context,
-  //       builder: (context) => AlertDialog(
-  //             shape: RoundedRectangleBorder(
-  //                 borderRadius: BorderRadius.all(Radius.circular(32.0))),
-  //             title: Row(
-  //               mainAxisAlignment: MainAxisAlignment.center,
-  //               children: [
-  //                 GlowText("Battery Alert",
-  //                     style: TextStyle(
-  //                         fontSize: 22,
-  //                         color: Colors.white,
-  //                         fontWeight: FontWeight.w800),
-  //                     textAlign: TextAlign.center,
-  //                     glowColor: Colors.blue),
-  //                 Icon(
-  //                   Icons.battery_alert_rounded,
-  //                   size: 34,
-  //                   color: Colors.white,
-  //                 )
-  //               ],
-  //             ),
-  //             backgroundColor: Colors.red,
-  //             content: SizedBox(
-  //               height: MediaQuery.of(context).size.height / 7.5,
-  //               child: Column(
-  //                 children: [
-  //                   Padding(
-  //                     padding: const EdgeInsets.all(8.0),
-  //                     child: Text("Charge your phone now!!",
-  //                         style: TextStyle(
-  //                             fontWeight: FontWeight.bold,
-  //                             color: Colors.white,
-  //                             fontSize: 18),
-  //                         textAlign: TextAlign.start),
-  //                   ),
-  //                   SizedBox(
-  //                     height: 32,
-  //                   ),
-  //                   Row(
-  //                     children: [
-  //                       Text("We need power to secure you",
-  //                           style: TextStyle(
-  //                               fontWeight: FontWeight.bold,
-  //                               color: Colors.white,
-  //                               fontSize: 16),
-  //                           textAlign: TextAlign.center),
-  //                       Icon(
-  //                         Icons.admin_panel_settings,
-  //                         size: 32,
-  //                         color: Colors.white,
-  //                       )
-  //                     ],
-  //                   ),
-  //                 ],
-  //               ),
-  //             ),
-  //           ));
-  // }
-  openMap(String location) async {
-    String googleUrl =
-        'https://www.google.com/maps/search/?api=1&query=$location';
-
-    try {
-      final Uri url = Uri.parse(googleUrl);
-      if (await canLaunchUrl(url)) {
-        await launchUrl(url);
-      }
-    } catch (e) {
-      print(e);
-      Fluttertoast.showToast(
-        msg: "Something went wrong! Call emergency numbers.",
-      );
-    }
-  }
-
-  _callNumber(number) async {
-    await FlutterPhoneDirectCaller.callNumber(number);
-  }
-
-  _openrl(String url) async {
-    // List<Application> apps = await DeviceApps.getInstalledApplications();
-    // DeviceApps.openApp("com.ubercab");
-    final Uri uri = Uri.parse(url);
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri);
-    }
+  Widget _chips(List<(String, String, VoidCallback)> items) {
+    return SizedBox(
+      height: 48,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        itemCount: items.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder: (_, i) {
+          final (label, icon, onTap) = items[i];
+          return Material(
+            color: Colors.white,
+            shape: const StadiumBorder(side: BorderSide(color: W.line)),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(8, 0, 18, 0),
+                child: Row(
+                  children: [
+                    IconBadge(icon, size: 32),
+                    const SizedBox(width: 8),
+                    Text(
+                      label,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
   }
 }

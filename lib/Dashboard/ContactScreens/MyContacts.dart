@@ -1,166 +1,162 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_slidable/flutter_slidable.dart';
-import 'package:fluttertoast/fluttertoast.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:wosafe/Dashboard/ContactScreens/phonebook_view.dart';
+import 'package:wosafe/theme.dart';
+
+const _tints = [
+  (W.lavender, W.lavenderDeep),
+  (W.mint, W.mintDeep),
+  (W.peach, W.peachDeep),
+  (W.sky, W.skyDeep),
+  (W.butter, W.butterDeep),
+];
 
 class MyContactsScreen extends StatefulWidget {
   const MyContactsScreen({Key? key}) : super(key: key);
 
   @override
-  _MyContactsScreenState createState() => _MyContactsScreenState();
+  State<MyContactsScreen> createState() => _MyContactsScreenState();
 }
 
 class _MyContactsScreenState extends State<MyContactsScreen> {
-  // Use a Future variable to avoid re-running the checkforContacts() on every rebuild
-  late Future<List<String>> _contactsFuture;
+  List<String>? contacts;
 
   @override
   void initState() {
     super.initState();
-    _contactsFuture = checkforContacts();
+    _load();
   }
 
-  Future<List<String>> checkforContacts() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    List<String> contacts = prefs.getStringList("numbers") ?? [];
-    print(contacts);
-    return contacts;
+  Future<void> _load() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (mounted) setState(() => contacts = prefs.getStringList("numbers") ?? []);
   }
 
-  updateNewContactList(List<String> contacts) async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    prefs.setStringList("numbers", contacts);
-    print(contacts);
-    // Refresh the UI by updating the future
-    setState(() {
-      _contactsFuture = Future.value(contacts);
-    });
+  Future<void> _remove(String entry, String name) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: W.canvas,
+        title: Text("Remove $name?", style: W.display(20)),
+        content: const Text("They won't get your SOS alerts anymore."),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text("Keep"),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(c, true),
+            style: TextButton.styleFrom(foregroundColor: W.coral),
+            child: const Text("Remove"),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final next = [...contacts!]..remove(entry);
+    (await SharedPreferences.getInstance()).setStringList("numbers", next);
+    setState(() => contacts = next);
+    toast("$name removed");
   }
 
-  // Helper function to safely parse contact data
-  // This prevents crashes if the string is malformed
-  Map<String, String> _getContactParts(String contactString) {
-    final parts = contactString.split("***");
-    return {
-      'name': parts.length > 0 ? parts[0] : "No Name",
-      'number': parts.length > 1 ? parts[1] : "No Contact",
-    };
+  Future<void> _add() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const PhoneBook()),
+    );
+    _load();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Color(0xFFFAFCFE),
-      appBar: AppBar(
-        centerTitle: true,
-        elevation: 0,
-        title: Text(
-          "SOS Contacts",
-          style: TextStyle(
-            fontSize: 26,
-            fontWeight: FontWeight.w900,
-            color: Colors.black,
-          ),
+    final list = contacts;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+      children: [
+        Text("SOS contacts", style: W.display(28)),
+        const SizedBox(height: 4),
+        const Text(
+          "These people get a text with your location when you send an SOS.",
+          style: TextStyle(color: W.inkSoft, fontSize: 14.5, height: 1.4),
         ),
-        backgroundColor: Colors.transparent,
-        leading: IconButton(
-          icon: Image.asset("assets/phone_red.png"),
-          onPressed: () {},
+        const SizedBox(height: 20),
+        if (list == null)
+          const Center(child: CircularProgressIndicator())
+        else if (list.isEmpty)
+          Tile(
+            color: W.blush,
+            padding: const EdgeInsets.all(22),
+            child: Column(
+              children: [
+                const IconBadge("assets/add-contact.png", size: 64),
+                const SizedBox(height: 14),
+                Text("No one here yet", style: W.display(20)),
+                const SizedBox(height: 4),
+                const Text(
+                  "Add at least one person you trust so SOS can reach them.",
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: W.inkSoft),
+                ),
+              ],
+            ),
+          )
+        else
+          for (var i = 0; i < list.length; i++) _contact(list[i], i),
+        const SizedBox(height: 16),
+        FilledButton.icon(
+          onPressed: _add,
+          icon: const Icon(Icons.person_add_alt_1_rounded),
+          label: const Text("Add from phone contacts"),
         ),
-      ),
-      body: FutureBuilder<List<String>>(
-        // Use the state variable here
-        future: _contactsFuture,
-        builder: (context, AsyncSnapshot<List<String>> snap) {
-          // Handle loading state
-          if (snap.connectionState == ConnectionState.waiting) {
-            return Center(child: CircularProgressIndicator());
-          }
-          
-          // Handle error state
-          if (snap.hasError) {
-            return Center(child: Text("Error loading contacts."));
-          }
+      ],
+    );
+  }
 
-          // Handle empty or null data
-          if (!snap.hasData || (snap.data?.isEmpty ?? true)) {
-            return Center(child: Text("No Contacts found!"));
-          }
-
-          // Data is available and not empty
-          final contacts = snap.data!;
-          return Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8.0),
-                child: Row(
-                  children: [
-                    Expanded(child: Divider(indent: 20, endIndent: 20)),
-                    Text("Swipe left to delete Contact"),
-                    Expanded(child: Divider(indent: 20, endIndent: 20)),
-                  ],
-                ),
+  Widget _contact(String entry, int i) {
+    final parts = entry.split("***");
+    final name = parts.first.isEmpty ? "No name" : parts.first;
+    final number = parts.length > 1 && parts[1].isNotEmpty
+        ? parts[1]
+        : "No number saved";
+    final (bg, fg) = _tints[i % _tints.length];
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Tile(
+        color: Colors.white,
+        padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 24,
+              backgroundColor: bg,
+              child: Text(
+                name.characters.first.toUpperCase(),
+                style: W.display(20, color: fg),
               ),
-              Expanded(
-                child: ListView.builder(
-                  itemCount: contacts.length,
-                  itemBuilder: (context, index) {
-                    final contactString = contacts[index];
-                    final contact = _getContactParts(contactString);
-                    final name = contact['name']!;
-                    final number = contact['number']!;
-
-                    // CORRECTED: Using modern flutter_slidable syntax
-                    return Slidable(
-                      // Add a key for dismissible items
-                      key: ValueKey(contactString),
-
-                      // This is the new syntax for actions (replaces secondaryActions)
-                      endActionPane: ActionPane(
-                        // This replaces SlidableDrawerActionPane()
-                        motion: const DrawerMotion(),
-                        // This replaces actionExtentRatio
-                        extentRatio: 0.25,
-                        children: [
-                          // This replaces IconSlideAction
-                          SlidableAction(
-                            label: 'Delete',
-                            backgroundColor: Colors.red,
-                            icon: Icons.delete,
-                            // This replaces onTap
-                            onPressed: (context) {
-                              print('Delete');
-                              // We can directly modify the list and then update state
-                              contacts.remove(contactString);
-                              Fluttertoast.showToast(
-                                msg: "$name removed!",
-                              );
-                              // Update SharedPreferences and refresh the UI
-                              updateNewContactList(contacts);
-                            },
-                          ),
-                        ],
-                      ),
-                      child: Container(
-                        color: Colors.white,
-                        child: ListTile(
-                          leading: CircleAvatar(
-                            backgroundColor: Colors.grey[200],
-                            backgroundImage: AssetImage("assets/user.png"),
-                          ),
-                          // Use the safe values
-                          title: Text(name),
-                          subtitle: Text(number),
-                        ),
-                      ),
-                    );
-                  },
-                ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 16,
+                    ),
+                  ),
+                  Text(number, style: const TextStyle(color: W.inkSoft)),
+                ],
               ),
-              SizedBox(height: 20),
-            ],
-          );
-        },
+            ),
+            IconButton(
+              tooltip: "Remove $name",
+              onPressed: () => _remove(entry, name),
+              icon: const Icon(Icons.close_rounded, color: W.inkSoft),
+            ),
+          ],
+        ),
       ),
     );
   }

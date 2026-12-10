@@ -1,341 +1,166 @@
-import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:fluttertoast/fluttertoast.dart';
+import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:wosafe/Dashboard/Dashboard.dart';
-import 'package:wosafe/animations/bottomAnimation.dart';
+import 'package:wosafe/sos.dart';
+import 'package:wosafe/theme.dart';
 
+/// Pick people from the phonebook to add to the SOS contacts.
 class PhoneBook extends StatefulWidget {
-  // final FirebaseUser user;
-  // final bool contactAvailable;
-  // final Function(bool) callback;
-
-  // PhoneBook({this.user, this.contactAvailable, this.callback});
+  const PhoneBook({Key? key}) : super(key: key);
 
   @override
-  _PhoneBookState createState() => _PhoneBookState();
+  State<PhoneBook> createState() => _PhoneBookState();
 }
 
 class _PhoneBookState extends State<PhoneBook> {
-  List<Contact>? _contacts;
-  List<Contact>? filteredContacts;
-  List<Contact> _userSelectedContacts = [];
-
-  Permission _permission = Permission.contacts;
-  PermissionStatus _permissionStatus = PermissionStatus.denied;
-
-  Future<PermissionStatus> _getContactPermission() async {
-    _permissionStatus = await _permission.status;
-
-    if (_permissionStatus != PermissionStatus.granted) {
-      _permissionStatus = await _permission.request();
-    }
-    return _permissionStatus;
-  }
-
-  refreshContacts() async {
-    PermissionStatus permissionStatus = await _getContactPermission();
-    if (permissionStatus == PermissionStatus.granted) {
-      // flutter_contacts API - request permission and get contacts
-      if (await FlutterContacts.requestPermission()) {
-        var contacts = await FlutterContacts.getContacts(
-          withProperties: true,
-          withPhoto: false,
-        );
-        setState(() {
-          _contacts = contacts;
-          filteredContacts = _contacts;
-        });
-      }
-    } else {
-      _handleInvalidPermissions(permissionStatus);
-    }
-  }
-
-  void _handleInvalidPermissions(PermissionStatus permissionStatus) {
-    if (permissionStatus == PermissionStatus.denied) {
-      throw new PlatformException(
-        code: "PERMISSION_DENIED",
-        message: "Access to location data denied",
-        details: null,
-      );
-      // CORRECTED: This was a logical bug (was checking for .denied twice).
-      // Changed to check for permanentlyDenied.
-    } else if (permissionStatus == PermissionStatus.permanentlyDenied) {
-      throw new PlatformException(
-        code: "PERMISSION_DISABLED",
-        message: "Location data is not available on device",
-        details: null,
-      );
-    }
-  }
-
-  @override
-  initState() {
-    super.initState();
-    refreshContacts();
-  }
-
-  goBack() async {
-    // checkFor contacts existance
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(builder: (context) => Dashboard(pageIndex: 1)),
-      (route) => false,
-    );
-  }
-
-  saveContacts() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    List<String> numbers = prefs.getStringList("numbers") ?? [];
-    if (_userSelectedContacts.isNotEmpty) {
-      for (Contact c in _userSelectedContacts) {
-        String entity = "";
-        if (c.phones.isNotEmpty) {
-          String refactoredNumber = refactorPhoneNumbers(c.phones.first.number);
-          entity = "${c.displayName}***$refactoredNumber";
-        } else {
-          entity = "${c.displayName}***";
-        }
-        if (!numbers.contains(entity)) numbers.add(entity);
-      }
-
-      prefs.setStringList("numbers", numbers);
-      Fluttertoast.showToast(msg: "List Has been Saved");
-      goBack();
-    } else {
-      Fluttertoast.showToast(msg: "Please add atleast one contact");
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    double width = MediaQuery.of(context).size.width;
-    double height = MediaQuery.of(context).size.height;
-
-    return Scaffold(
-      floatingActionButton: FloatingActionButton(
-        onPressed: saveContacts,
-        backgroundColor: Color(0xFFFB8580),
-        child: Text("Save"),
-      ),
-      resizeToAvoidBottomInset: false,
-      appBar: AppBar(
-        backgroundColor: Color(0xFFFB8580),
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back),
-          onPressed: () {
-            goBack();
-          },
-        ),
-        title: TextField(
-          textInputAction: TextInputAction.search,
-          style: TextStyle(color: Colors.white),
-          cursorColor: Colors.white,
-          decoration: InputDecoration(
-            focusedBorder: UnderlineInputBorder(
-              borderSide: BorderSide(color: Colors.transparent),
-            ),
-            enabledBorder: UnderlineInputBorder(
-              borderSide: BorderSide(color: Colors.transparent),
-            ),
-            prefixIcon: Icon(
-              Icons.search,
-              color: Colors.white70,
-              size: height * 0.03,
-            ),
-            hintText: 'Search Name',
-            hintStyle: TextStyle(color: Colors.white70),
-          ),
-          onChanged: (string) {
-            setState(() {
-              filteredContacts = _contacts
-                  ?.where(
-                    (c) => (c.displayName.toLowerCase().contains(
-                      string.toLowerCase(),
-                    )),
-                  )
-                  .toList();
-            });
-          },
-        ),
-      ),
-      body: _contacts != null
-          ? Container(
-              height: height,
-              width: width,
-              child: ListView.separated(
-                padding: EdgeInsets.symmetric(vertical: height * 0.01),
-                separatorBuilder: (context, index) {
-                  Contact? c = filteredContacts?.elementAt(index);
-                  if (c?.phones.isEmpty ?? true) {
-                    return SizedBox();
-                  }
-                  return Divider(height: height * 0.01);
-                },
-                itemCount: filteredContacts?.length ?? 0,
-                itemBuilder: (BuildContext context, int index) {
-                  Contact? c = filteredContacts?.elementAt(index);
-                  return ItemsTile(addToContacts, c, c?.phones ?? []);
-                },
-              ),
-            )
-          : Center(
-              child: CircularProgressIndicator(
-                valueColor: new AlwaysStoppedAnimation<Color>(
-                  Color(0xffbe3a5a),
-                ),
-              ),
-            ),
-    );
-  }
-
-  addToContacts(Contact? con) {
-    if (con == null) return;
-    print(con.phones);
-    bool alreadyInList = false;
-    for (Contact c in _userSelectedContacts) {
-      print("INside contacts: ID: ${c.displayName}");
-      if (c.displayName != null && c.displayName != "") {
-        if (c.displayName == con.displayName) {
-          alreadyInList = true;
-          break;
-        }
-      } else {
-        if (c.phones.isNotEmpty) {
-          if (con.phones.isNotEmpty &&
-              c.phones.first.number == con.phones.first.number) {
-            alreadyInList = true;
-            break;
-          }
-        }
-      }
-    }
-    if (!alreadyInList) {
-      _userSelectedContacts.add(con);
-      Fluttertoast.showToast(
-        msg: "${_userSelectedContacts.length} contacts selected",
-      );
-    } else {
-      Fluttertoast.showToast(msg: "Already in your selected List");
-    }
-  }
-
-  String refactorPhoneNumbers(String phone) {
-    if (phone == "") {
-      return "";
-    }
-    // CORRECTED: The original RegExp(r"[^\name\w]") was not valid Dart code.
-    // This new RegExp removes all characters that are NOT a digit or a '+'.
-    var newPhone = phone.replaceAll(RegExp(r'[^+\d]'), '');
-
-    if (newPhone.length == 12) {
-      // Assuming this is to add a '+' if missing, but checking first char is safer
-      if (!newPhone.startsWith('+')) {
-        newPhone = "+" + newPhone;
-      }
-    }
-    if (newPhone.length == 11) {
-      newPhone = "+92" + newPhone.substring(1, newPhone.length);
-    }
-    if (newPhone.length > 12) {
-      var start2Number = newPhone.substring(0, 2);
-      if (start2Number == "92") {
-        newPhone = "+" + newPhone.substring(0, 12);
-      }
-      if (start2Number == "03") {
-        newPhone = "+92" + newPhone.substring(1, newPhone.length);
-      }
-    }
-
-    return newPhone;
-  }
-}
-
-class ItemsTile extends StatefulWidget {
-  ItemsTile(this.addToContacts, this.c, this._items);
-  final Function? addToContacts;
-  final Contact? c;
-  final List<Phone> _items;
-
-  @override
-  _ItemsTileState createState() => _ItemsTileState();
-}
-
-class _ItemsTileState extends State<ItemsTile> {
-  String currentContact = '';
+  List<Contact>? _all;
+  String _query = '';
+  bool _denied = false;
+  final Map<String, Contact> _picked = {}; // keyed by contact id
 
   @override
   void initState() {
     super.initState();
+    _load();
+  }
 
-    currentContact = '';
+  Future<void> _load() async {
+    if (!await Permission.contacts.request().isGranted) {
+      setState(() => _denied = true);
+      return;
+    }
+    final contacts = await FlutterContacts.getContacts(withProperties: true);
+    if (mounted) {
+      setState(() => _all = contacts.where((c) => c.phones.isNotEmpty).toList());
+    }
+  }
+
+  Future<void> _save() async {
+    final prefs = await SharedPreferences.getInstance();
+    final numbers = prefs.getStringList("numbers") ?? [];
+    for (final c in _picked.values) {
+      final entry = "${c.displayName}***${normalizePhone(c.phones.first.number)}";
+      if (!numbers.contains(entry)) numbers.add(entry);
+    }
+    await prefs.setStringList("numbers", numbers);
+    toast("Saved ${_picked.length} contact(s)", good: true);
+    if (mounted) Navigator.pop(context, true);
   }
 
   @override
   Widget build(BuildContext context) {
-    double height = MediaQuery.of(context).size.height;
-    if (currentContact.isNotEmpty) {
-      currentContact = '';
-    }
-    return widget._items.isEmpty
-        ? SizedBox()
-        : WidgetAnimator(
-            Card(
-              child: ListTile(
-                onTap: () {
-                  widget.addToContacts?.call(widget.c);
-                  FocusScopeNode currentFocus = FocusScope.of(context);
-
-                  if (!currentFocus.hasPrimaryFocus) {
-                    currentFocus.unfocus();
-                  }
-                },
-                leading: CircleAvatar(
-                  backgroundColor: Color(0xffbe3a5a),
-                  child: Text(
-                    '${(widget.c?.displayName ?? "U")[0]}'.toUpperCase(),
-                    style: TextStyle(color: Colors.white),
-                  ),
-                  radius: height * 0.025,
-                ),
-                title: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      widget.c?.displayName ?? "",
-                      style: TextStyle(
-                        color: Colors.black,
-                        fontSize: height * 0.022,
-                      ),
-                    ),
-                    SizedBox(height: height * 0.01),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      // flutter_contacts uses Phone.number instead of Phone.value
-                      children: widget._items.map<Widget>((i) {
-                        String itemValue = i.number.replaceAll(" ", "");
-                        if (currentContact == itemValue) {
-                          return Row();
-                        }
-                        currentContact = itemValue;
-                        return Text(
-                          // Display phone number with label
-                          "${i.label.name}: ${i.number}",
-                          style: TextStyle(color: Colors.grey[600]),
-                        );
-                      }).toList(),
-                    ),
-                  ],
-                ),
-                trailing: Text(
-                  'Tap',
-                  style: TextStyle(color: Colors.grey[400]),
-                ),
+    final list = (_all ?? [])
+        .where((c) => c.displayName.toLowerCase().contains(_query))
+        .toList();
+    return Scaffold(
+      appBar: AppBar(title: const Text("Add SOS contacts")),
+      bottomNavigationBar: _picked.isEmpty
+          ? null
+          : SafeArea(
+              minimum: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+              child: FilledButton(
+                onPressed: _save,
+                child: Text("Save ${_picked.length} contact(s)"),
               ),
             ),
-          );
+      body: _denied
+          ? Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text("wosafe can't see your contacts", style: W.display(22)),
+                  const SizedBox(height: 8),
+                  const Text(
+                    "Allow contacts access so you can choose who gets your SOS.",
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: W.inkSoft),
+                  ),
+                  const SizedBox(height: 20),
+                  FilledButton(
+                    onPressed: openAppSettings,
+                    child: const Text("Open app settings"),
+                  ),
+                ],
+              ),
+            )
+          : _all == null
+          ? const Center(child: CircularProgressIndicator())
+          : Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                  child: TextField(
+                    textInputAction: TextInputAction.search,
+                    decoration: const InputDecoration(
+                      hintText: "Search by name",
+                      prefixIcon: Icon(Icons.search_rounded),
+                    ),
+                    onChanged: (v) => setState(() => _query = v.toLowerCase()),
+                  ),
+                ),
+                Expanded(
+                  child: ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                    itemCount: list.length,
+                    itemBuilder: (_, i) => _row(list[i]),
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+
+  Widget _row(Contact c) {
+    final picked = _picked.containsKey(c.id);
+    final name = c.displayName.isEmpty ? "No name" : c.displayName;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Tile(
+        color: picked ? W.lavender : Colors.white,
+        padding: const EdgeInsets.fromLTRB(12, 10, 14, 10),
+        onTap: () => setState(
+          () => picked ? _picked.remove(c.id) : _picked[c.id] = c,
+        ),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 22,
+              backgroundColor: picked ? W.lavenderDeep : W.blush,
+              child: Text(
+                name.characters.first.toUpperCase(),
+                style: W.display(18, color: picked ? Colors.white : W.coral),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 15.5,
+                    ),
+                  ),
+                  Text(
+                    c.phones.first.number,
+                    style: const TextStyle(color: W.inkSoft),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              picked
+                  ? Icons.check_circle_rounded
+                  : Icons.add_circle_outline_rounded,
+              color: picked ? W.lavenderDeep : W.inkSoft,
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

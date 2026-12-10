@@ -12,16 +12,10 @@ class OnboardingContents {
 
 List<OnboardingContents> contents = [
   OnboardingContents(
-    title: "Too Fear to walk alone?",
-    image: "assets/1.png",
+    title: "Scared to walk alone?",
+    image: "assets/wosafe_logo.png",
     desc:
-        "Let's help you!\nUse WoSafe's great features to ensure your personal safety",
-  ),
-  OnboardingContents(
-    title: "Personalized Conversational AI Assistant",
-    image: "assets/54960780.png",
-    desc:
-        "Your Empathetic Companion!!\nYou can tap on the assistant and say 'HELLO' to get it introduced to you",
+        "Let's help you!\nUse wosafe's great features to ensure your personal safety",
   ),
   OnboardingContents(
     title: "Send Alerts with Live Location!",
@@ -31,12 +25,12 @@ List<OnboardingContents> contents = [
   OnboardingContents(
     title: "Shake detector",
     image: "assets/shake.png",
-    desc: "WoSafe detects shake frequency to send alerts",
+    desc: "wosafe detects shake frequency to send alerts",
   ),
   OnboardingContents(
     title: "Help at your fingertips",
     image: "assets/women.png",
-    desc: "WoSafe instantly connects you with the concerned authorities",
+    desc: "wosafe instantly connects you with the concerned authorities",
   ),
   OnboardingContents(
     title: "Periodic Location Updates",
@@ -48,11 +42,11 @@ List<OnboardingContents> contents = [
     title: "Spy Camera Detector",
     image: "assets/spy.png",
     desc:
-        "WoSafe uses magnetometers and gyroscopes sensors to detect spy camera",
+        "wosafe uses magnetometers and gyroscopes sensors to detect spy camera",
   ),
   OnboardingContents(
     title: "Personal Safety at your Fingertips",
-    image: "assets/1.png",
+    image: "assets/wosafe_logo.png",
     desc: "Always Stay Connected for a safer walk\nFight Back! Be Alert!",
   ),
 ];

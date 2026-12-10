@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:fluttertoast/fluttertoast.dart';
 import 'package:pinput/pinput.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:wosafe/theme.dart';
 
 class ChangePinScreen extends StatefulWidget {
   final int? pin;
@@ -21,29 +21,38 @@ class _ChangePinScreenState extends State<ChangePinScreen> {
 
   PinTheme get _pinTheme {
     return PinTheme(
-      width: 56,
-      height: 56,
-      textStyle: TextStyle(
-        fontSize: 20,
-        color: Colors.black,
-        fontWeight: FontWeight.w600,
-      ),
+      width: 58,
+      height: 58,
+      textStyle: W.display(22),
       decoration: BoxDecoration(
-        border: Border.all(color: Colors.deepPurpleAccent),
-        borderRadius: BorderRadius.circular(15.0),
+        color: Colors.white,
+        border: Border.all(color: W.line),
+        borderRadius: BorderRadius.circular(14),
       ),
     );
   }
 
+  PinTheme get _focusedPinTheme => _pinTheme.copyWith(
+    decoration: _pinTheme.decoration!.copyWith(
+      border: Border.all(color: W.lavenderDeep, width: 2),
+    ),
+  );
+
+  Widget _label(String text) => Padding(
+    padding: const EdgeInsets.only(top: 28, bottom: 12),
+    child: Text(
+      text,
+      style: const TextStyle(color: W.inkSoft, fontWeight: FontWeight.w600),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
+    final hasPin = (widget.pin ?? -1111) != -1111;
     return Scaffold(
-      backgroundColor: Color(0xFFFAFCFE),
       appBar: AppBar(
-        elevation: 0,
-        backgroundColor: Colors.transparent,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_rounded, color: Colors.black),
+          icon: const BackButtonIcon(),
           onPressed: () {
             ScaffoldMessenger.of(context).removeCurrentSnackBar();
             Navigator.pop(context);
@@ -51,123 +60,69 @@ class _ChangePinScreenState extends State<ChangePinScreen> {
         ),
       ),
       body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
         children: [
-          Padding(
-            padding: const EdgeInsets.all(18.0),
-            child: Text(
-              (widget.pin ?? -1111) == -1111 ? "Create PIN" : "Change PIN",
-              style: TextStyle(fontSize: 35, fontWeight: FontWeight.w900),
-            ),
-          ),
-          Center(child: Image.asset("assets/pin.png", height: 70)),
-          Visibility(
-            visible: (widget.pin ?? -1111) != -1111,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  margin: const EdgeInsets.only(left: 35.0, right: 20),
-                  child: Row(
-                    children: [
-                      Text("Current Pin"),
-                      Expanded(child: Divider(indent: 10, endIndent: 20)),
-                    ],
-                  ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  hasPin ? "Change your PIN" : "Create a PIN",
+                  style: W.display(28),
                 ),
-                Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 20.0),
-                  padding: const EdgeInsets.all(20.0),
-                  child: Pinput(
-                    length: 4,
-                    onCompleted: (String pin) {
-                      currentPin = pin;
-                      _pinPutFocusNode1.unfocus();
-                    },
-                    focusNode: _pinPutFocusNode1,
-                    controller: _pinPutController1,
-                    defaultPinTheme: _pinTheme,
-                    focusedPinTheme: _pinTheme.copyWith(
-                      decoration: _pinTheme.decoration!.copyWith(
-                        border: Border.all(color: Colors.deepPurpleAccent),
-                      ),
-                    ),
-                    submittedPinTheme: _pinTheme.copyWith(
-                      decoration: _pinTheme.decoration!.copyWith(
-                        borderRadius: BorderRadius.circular(20.0),
-                      ),
-                    ),
-                  ),
+              ),
+              Container(
+                width: 60,
+                height: 60,
+                padding: const EdgeInsets.all(14),
+                decoration: const BoxDecoration(
+                  color: W.lavender,
+                  shape: BoxShape.circle,
                 ),
-              ],
-            ),
+                child: Image.asset("assets/pin.png"),
+              ),
+            ],
           ),
-          Container(
-            margin: const EdgeInsets.only(left: 35.0, right: 20),
-            child: Row(
-              children: [
-                Text("New Pin"),
-                Expanded(child: Divider(indent: 10, endIndent: 20)),
-              ],
-            ),
+          const SizedBox(height: 6),
+          const Text(
+            "Four digits needed to stop an SOS alert, so no one else can cancel it.",
+            style: TextStyle(color: W.inkSoft, fontSize: 15),
           ),
-          Container(
-            margin: const EdgeInsets.symmetric(horizontal: 20.0),
-            padding: const EdgeInsets.all(20.0),
-            child: Pinput(
+          if (hasPin) ...[
+            _label("Current PIN"),
+            Pinput(
               length: 4,
-              onCompleted: (String pin) => _showSnackBar(pin, context),
-              focusNode: _pinPutFocusNode2,
-              controller: _pinPutController2,
+              onCompleted: (String pin) {
+                currentPin = pin;
+                _pinPutFocusNode1.unfocus();
+              },
+              focusNode: _pinPutFocusNode1,
+              controller: _pinPutController1,
               defaultPinTheme: _pinTheme,
-              focusedPinTheme: _pinTheme.copyWith(
-                decoration: _pinTheme.decoration!.copyWith(
-                  border: Border.all(color: Colors.deepPurpleAccent),
-                ),
-              ),
-              submittedPinTheme: _pinTheme.copyWith(
-                decoration: _pinTheme.decoration!.copyWith(
-                  borderRadius: BorderRadius.circular(20.0),
-                ),
-              ),
+              focusedPinTheme: _focusedPinTheme,
+              submittedPinTheme: _pinTheme,
             ),
+          ],
+          _label("New PIN"),
+          Pinput(
+            length: 4,
+            onCompleted: (String pin) => _showSnackBar(pin, context),
+            focusNode: _pinPutFocusNode2,
+            controller: _pinPutController2,
+            defaultPinTheme: _pinTheme,
+            focusedPinTheme: _focusedPinTheme,
+            submittedPinTheme: _pinTheme,
           ),
-          SizedBox(height: 100),
-          Visibility(
-            visible: pinChanged,
-            child: Center(
-              child: Card(
-                elevation: 5,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(30),
-                ),
-                child: InkWell(
-                  onTap: () {
-                    ScaffoldMessenger.of(context).removeCurrentSnackBar();
+          const SizedBox(height: 48),
+          if (pinChanged)
+            FilledButton(
+              onPressed: () {
+                ScaffoldMessenger.of(context).removeCurrentSnackBar();
 
-                    Navigator.pop(context);
-                    Navigator.pop(context);
-                  },
-                  child: Container(
-                    height: 60,
-                    width: 120,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(30),
-                      color: Colors.deepPurpleAccent,
-                    ),
-                    child: Center(
-                      child: Text(
-                        "Done",
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+                Navigator.pop(context);
+                Navigator.pop(context);
+              },
+              child: const Text("Done"),
             ),
-          ),
         ],
       ),
     );
@@ -176,7 +131,7 @@ class _ChangePinScreenState extends State<ChangePinScreen> {
   void _showSnackBar(String pin, BuildContext context) {
     if ((widget.pin ?? -1111) != -1111) {
       if (currentPin.isEmpty || currentPin.length != 4) {
-        Fluttertoast.showToast(msg: 'Please enter Current PIN');
+        toast('Enter your current PIN first', bad: true);
         _pinPutFocusNode2.unfocus();
         return;
       }
@@ -187,12 +142,11 @@ class _ChangePinScreenState extends State<ChangePinScreen> {
             height: 20.0,
             child: Center(
               child: Text(
-                'Current Pin doesnt match! Please try again.',
+                "Current PIN doesn't match. Try again.",
                 style: const TextStyle(fontSize: 16.0),
               ),
             ),
           ),
-          backgroundColor: Colors.deepPurpleAccent,
         );
 
         ScaffoldMessenger.of(context).removeCurrentSnackBar();
@@ -217,12 +171,11 @@ class _ChangePinScreenState extends State<ChangePinScreen> {
         height: 20.0,
         child: Center(
           child: Text(
-            'Pin Changed. Value: $pin',
+            'PIN changed to $pin',
             style: const TextStyle(fontSize: 16.0),
           ),
         ),
       ),
-      backgroundColor: Colors.deepPurpleAccent,
     );
     changePin(int.parse(pin));
     setState(() {

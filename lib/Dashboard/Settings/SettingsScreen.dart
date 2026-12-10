@@ -1,166 +1,143 @@
+import 'package:android_intent_plus/android_intent.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wosafe/Dashboard/Settings/About.dart';
 import 'package:wosafe/Dashboard/Settings/ChangePin.dart';
+import 'package:wosafe/theme.dart';
 
+/// Shown as a tab in the bottom bar, so it has no back button.
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({Key? key}) : super(key: key);
 
   @override
-  _SettingsScreenState createState() => _SettingsScreenState();
+  State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  bool switchValue = false;
-  Future<int> checkPIN() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    int pin = (prefs.getInt('pin') ?? -1111);
-    print('User $pin .');
-    return pin;
-  }
+  bool safeShake = true;
+  int pin = -1111;
 
   @override
   void initState() {
     super.initState();
-    // Background service functionality removed - checkService() disabled
+    _load();
   }
+
+  Future<void> _load() async {
+    final p = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      safeShake = p.getBool("safeShake") ?? true;
+      pin = p.getInt('pin') ?? -1111;
+    });
+  }
+
+  Future<void> _open(Widget page) async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+    _load(); // PIN may have changed
+  }
+
+  void _share() => AndroidIntent(
+    action: 'android.intent.action.SEND',
+    type: 'text/plain',
+    arguments: {
+      'android.intent.extra.TEXT':
+          'I use wosafe to stay safe - SOS alerts with live location, scream and shake detection.',
+    },
+  ).launchChooser('Share wosafe');
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Color(0xFFFAFCFE),
-      appBar: AppBar(
-        elevation: 0,
-        backgroundColor: Colors.transparent,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_rounded, color: Colors.black),
-          onPressed: () {
-            Navigator.pop(context);
-          },
+    final hasPin = pin != -1111;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+      children: [
+        Text("Settings", style: W.display(28)),
+        const SizedBox(height: 20),
+        _row(
+          color: hasPin ? W.mint : W.butter,
+          icon: "assets/pin.png",
+          title: hasPin ? "Change SOS PIN" : "Create an SOS PIN",
+          hint: hasPin
+              ? "Needed to stop an SOS alert"
+              : "Without a PIN, anyone holding your phone can stop an SOS",
+          onTap: () => _open(ChangePinScreen(pin: pin)),
         ),
-      ),
-      body: ListView(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(18.0),
-            child: Text(
-              "Settings",
-              style: TextStyle(fontSize: 35, fontWeight: FontWeight.w900),
-            ),
-          ),
-          FutureBuilder(
-            future: checkPIN(),
-            builder: (context, snapshot) {
-              if (snapshot.hasData) {
-                return ListTile(
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) =>
-                            ChangePinScreen(pin: snapshot.data),
-                      ),
-                    );
-                  },
-                  leading: CircleAvatar(
-                    backgroundColor: Colors.grey[200],
-                    child: Center(child: Image.asset("assets/pin.png")),
-                  ),
-                  title: Text(
-                    snapshot.data == -1111
-                        ? "Create SOS pin"
-                        : "Change SOS pin",
-                  ),
-                  subtitle: Text(
-                    "SOS PIN is required to switch OFF the SOS alert",
-                  ),
-                  trailing: CircleAvatar(
-                    radius: 7,
-                    backgroundColor: snapshot.data == -1111
-                        ? Colors.red
-                        : Colors.white,
-                    child: Center(
-                      child: Card(
-                        color: snapshot.data == -1111
-                            ? Colors.orange
-                            : Colors.white,
-                        shape: CircleBorder(),
-                        child: SizedBox(height: 5, width: 5),
-                      ),
-                    ),
-                  ),
-                );
-              } else {
-                return SizedBox();
-              }
-            },
-          ),
-          Row(
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(12.0),
-                child: Text("Notifications", style: TextStyle(fontSize: 20)),
-              ),
-              Expanded(child: Divider()),
-            ],
-          ),
-          SwitchListTile(
-            onChanged: (val) {
-              setState(() {
-                switchValue = val;
-                // Background service functionality removed - controllSafeShake() disabled
-              });
-            },
-            value: switchValue,
-            secondary: CircleAvatar(
-              backgroundColor: Colors.grey[200],
-              child: Center(child: Image.asset("assets/shake.png", height: 24)),
-            ),
-            title: Text("Safe Shake"),
-            subtitle: Text("Switch ON to listen for device shake"),
-          ),
-          Divider(indent: 40, endIndent: 40),
-          Padding(
-            padding: const EdgeInsets.all(18.0),
-            child: Text(
-              "Safe Shake is the key feature for the app. It can be turned on to silently listens for the device shake. When the user feels uncomfortable or finds herself in a situation where sending SOS is the most viable descision. Then She can shake her phone rapidly to send SOS alert to specified contacts without opening the app.",
-              style: TextStyle(color: Colors.grey),
-            ),
-          ),
-          Row(
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(12.0),
-                child: Text("Application", style: TextStyle(fontSize: 20)),
-              ),
-              Expanded(child: Divider()),
-            ],
-          ),
-          ListTile(
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => AboutUs()),
+        _row(
+          color: W.lavender,
+          icon: "assets/shake.png",
+          title: "Shake to send SOS",
+          hint: "Shake your phone hard 3 times while wosafe is open",
+          trailing: Switch(
+            value: safeShake,
+            onChanged: (v) {
+              setState(() => safeShake = v);
+              SharedPreferences.getInstance().then(
+                (p) => p.setBool("safeShake", v),
               );
             },
-            title: Text("About Us"),
-            leading: CircleAvatar(
-              backgroundColor: Colors.grey[200],
-              child: Center(child: Image.asset("assets/info.png", height: 24)),
-            ),
           ),
-          ListTile(
-            title: Text("Share"),
-            leading: CircleAvatar(
-              backgroundColor: Colors.grey[200],
-              child: Center(child: Image.asset("assets/share.png", height: 24)),
-            ),
-          ),
-        ],
-      ),
+        ),
+        const SizedBox(height: 12),
+        _row(
+          color: Colors.white,
+          icon: "assets/share.png",
+          title: "Share wosafe",
+          hint: "Send the app to a friend",
+          onTap: _share,
+        ),
+        _row(
+          color: Colors.white,
+          icon: "assets/info.png",
+          title: "About wosafe",
+          hint: "Who made it and why",
+          onTap: () => _open(AboutUs()),
+        ),
+      ],
     );
   }
 
-  // Background service functionality removed
-  // Future<bool> checkService() and controllSafeShake() methods disabled
+  Widget _row({
+    required Color color,
+    required String icon,
+    required String title,
+    required String hint,
+    VoidCallback? onTap,
+    Widget? trailing,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Tile(
+        color: color,
+        onTap: onTap,
+        padding: const EdgeInsets.fromLTRB(14, 14, 10, 14),
+        child: Row(
+          children: [
+            IconBadge(icon, size: 44),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 16,
+                    ),
+                  ),
+                  Text(
+                    hint,
+                    style: const TextStyle(color: W.inkSoft, fontSize: 13.5),
+                  ),
+                ],
+              ),
+            ),
+            trailing ??
+                const Icon(Icons.chevron_right_rounded, color: W.inkSoft),
+          ],
+        ),
+      ),
+    );
+  }
 }
