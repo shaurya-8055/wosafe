@@ -64,3 +64,6 @@ app.*.map.json
 /assets/AssetManifest.*
 /assets/FontManifest.json
 /assets/NOTICES
+
+# Gradle build output
+/android/build/
