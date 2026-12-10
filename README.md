@@ -142,7 +142,7 @@ Everything runs on the phone. No audio or image ever leaves it.
 - 💬 The only things sent are the **SMS you trigger**: to your own contacts, from your own SIM.
 - 🎙️ Audio is analysed in memory and thrown away. It's never recorded, saved or uploaded.
 - 📇 Contacts, PIN and settings stay on the phone (in app storage).
-- 🌐 The internet is used only to play self-defence videos (YouTube) and to open Google Maps or cab apps when you tap them.
+- 🌐 The internet is used only to play self-defence videos (YouTube), to open Google Maps or cab apps when you tap them, and once to download the app's font (Figtree) from Google Fonts on first launch.
 
 ## 🔑 Permissions and why
 
