@@ -6,8 +6,8 @@ import 'package:wosafe/theme.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:audio_streamer/audio_streamer.dart';
 import 'package:wosafe/ai/danger_sounds.dart';
-import 'package:wosafe/ai/sound_ai.dart';
-import 'package:vosk_flutter_service/vosk_flutter_service.dart';
+import 'package:wosafe/ai/on_device_stub.dart'
+    if (dart.library.ffi) 'package:wosafe/ai/on_device.dart';
 import 'package:wosafe/sos.dart';
 import 'package:wosafe/sos_countdown.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -127,7 +127,7 @@ class _ScreamState extends State<Scream> {
     if (await sosCountdown(context, reason)) sendSosSms(sms);
   }
 
-  Recognizer? _vosk;
+  KeywordAi? _vosk;
   Future<void>? _voskLoading; // loads once; a failure needs an app restart
   Future<void> _voskQueue = Future.value();
 
@@ -141,10 +141,7 @@ class _ScreamState extends State<Scream> {
       pcm[i] = (s16k[i] * 32767).round().clamp(-32768, 32767);
     }
     _voskQueue = _voskQueue.then((_) async {
-      // Only final results: grammar-mode partials flip-flop as more audio
-      // arrives; a final comes ~0.5 s after the speaker pauses.
-      if (!await vosk.acceptWaveformBytes(pcm.buffer.asUint8List())) return;
-      final k = keywordIn(await vosk.getResult());
+      final k = await vosk.feed(pcm.buffer.asUint8List());
       if (k != null) _alert(keywordReason(k), keywordSms(k));
     }).catchError((Object e) => debugPrint('Vosk error: $e'));
   }
@@ -153,15 +150,7 @@ class _ScreamState extends State<Scream> {
   /// the sound alert keeps working.
   Future<void> _loadVosk() async {
     try {
-      final plugin = VoskFlutterPlugin.instance();
-      final path = await ModelLoader().loadFromAssets(
-        'assets/models/vosk-model-small-hi-0.22.zip',
-      );
-      _vosk = await plugin.createRecognizer(
-        model: await plugin.createModel(path),
-        sampleRate: SoundAi.sampleRate,
-        grammar: keywordGrammar,
-      );
+      _vosk = await KeywordAi.load(SoundAi.sampleRate);
     } catch (e) {
       debugPrint('Keyword model failed to load: $e');
     }
