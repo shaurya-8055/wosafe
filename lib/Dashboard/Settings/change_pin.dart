@@ -5,10 +5,10 @@ import 'package:wosafe/theme.dart';
 
 class ChangePinScreen extends StatefulWidget {
   final int? pin;
-  const ChangePinScreen({Key? key, this.pin}) : super(key: key);
+  const ChangePinScreen({super.key, this.pin});
 
   @override
-  _ChangePinScreenState createState() => _ChangePinScreenState();
+  State<ChangePinScreen> createState() => _ChangePinScreenState();
 }
 
 class _ChangePinScreenState extends State<ChangePinScreen> {
@@ -138,7 +138,7 @@ class _ChangePinScreenState extends State<ChangePinScreen> {
       if (currentPin != (widget.pin ?? -1111).toString()) {
         final snackBar = SnackBar(
           duration: const Duration(seconds: 10),
-          content: Container(
+          content: SizedBox(
             height: 20.0,
             child: Center(
               child: Text(
@@ -167,7 +167,7 @@ class _ChangePinScreenState extends State<ChangePinScreen> {
   void changePinSnakBar(pin) {
     final snackBar = SnackBar(
       duration: const Duration(seconds: 10),
-      content: Container(
+      content: SizedBox(
         height: 20.0,
         child: Center(
           child: Text(

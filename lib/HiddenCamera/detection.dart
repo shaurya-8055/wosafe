@@ -6,18 +6,18 @@ import 'dart:math' as math;
 import 'package:wosafe/theme.dart';
 
 class LiveFeed extends StatefulWidget {
-  const LiveFeed({Key? key}) : super(key: key);
+  const LiveFeed({super.key});
 
   @override
-  _LiveFeedState createState() => _LiveFeedState();
+  State<LiveFeed> createState() => _LiveFeedState();
 }
 
 class _LiveFeedState extends State<LiveFeed> {
-  Vector3 _accelerometer = Vector3.zero();
-  Vector3 _gyroscope = Vector3.zero();
-  Vector3 _magnetometer = Vector3.zero();
-  Vector3 _userAaccelerometer = Vector3.zero();
-  Vector3 _absoluteOrientation2 = Vector3.zero();
+  final Vector3 _accelerometer = Vector3.zero();
+  final Vector3 _gyroscope = Vector3.zero();
+  final Vector3 _magnetometer = Vector3.zero();
+  final Vector3 _userAaccelerometer = Vector3.zero();
+  final Vector3 _absoluteOrientation2 = Vector3.zero();
 
   // Camera detection variables
   double _magneticFieldStrength = 0.0;
@@ -31,9 +31,9 @@ class _LiveFeedState extends State<LiveFeed> {
   double _totalField = 0.0;
 
   // Threshold for camera detection (in microteslas)
-  static const double CAMERA_THRESHOLD =
+  static const double cameraThreshold =
       80.0; // Cameras typically emit 70-120 µT
-  static const double WARNING_THRESHOLD = 65.0; // Above normal Earth field
+  static const double warningThreshold = 65.0; // Above normal Earth field
 
   // Stream subscriptions for proper cleanup
   late StreamSubscription<AccelerometerEvent> _accelerometerSubscription;
@@ -130,12 +130,12 @@ class _LiveFeedState extends State<LiveFeed> {
     double deviation = (_magneticFieldStrength - _baselineMagneticField).abs();
 
     // Detect camera based on magnetic field strength and deviation
-    if (_magneticFieldStrength > CAMERA_THRESHOLD) {
+    if (_magneticFieldStrength > cameraThreshold) {
       _cameraDetected = true;
       _detectionStatus = "Possible camera nearby";
       _statusColor = W.blush;
       _statusInk = W.coral;
-    } else if (_magneticFieldStrength > WARNING_THRESHOLD || deviation > 20.0) {
+    } else if (_magneticFieldStrength > warningThreshold || deviation > 20.0) {
       _cameraDetected = false;
       _detectionStatus = "Unusual magnetic field";
       _statusColor = W.butter;

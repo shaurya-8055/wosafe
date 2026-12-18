@@ -6,7 +6,7 @@
   <img src="https://img.shields.io/badge/server-none-ff3b30?style=for-the-badge" alt="No server">
 </p>
 <p align="center">
-  <img src="https://img.shields.io/badge/tests-26%20passing-34c759?style=flat-square" alt="26 tests passing">
+  <a href="https://github.com/shaurya-8055/wosafe/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/shaurya-8055/wosafe/ci.yml?branch=main&style=flat-square&label=CI" alt="CI status"></a>
   <img src="https://img.shields.io/badge/Dart-3.9-0175c2?style=flat-square&logo=dart&logoColor=white" alt="Dart 3.9">
   <img src="https://img.shields.io/badge/telemetry-none-ff9f0a?style=flat-square" alt="No telemetry">
 </p>
@@ -201,7 +201,7 @@ flutter test
 | `lib/sos_countdown.dart` | The 10-second countdown before automatic alerts |
 | `lib/shake_detector.dart` | Shake detection on the accelerometer |
 | `lib/ai/` | YAMNet loader (`sound_ai.dart`) and the pure-Dart rules (`danger_sounds.dart`) |
-| `lib/Dashboard/DashWidgets/Scream.dart` | Auto alerts screen: one mic stream into YAMNet and Vosk |
+| `lib/Dashboard/DashWidgets/scream.dart` | Auto alerts screen: one mic stream into YAMNet and Vosk |
 | `lib/plate/` | Cab plate reader and parser |
 | `lib/HiddenCamera/` | Spy camera check (glints, IR, Wi-Fi RTSP scan) |
 | `lib/Dashboard/` | Home, contacts, Safe Home, settings and PIN |

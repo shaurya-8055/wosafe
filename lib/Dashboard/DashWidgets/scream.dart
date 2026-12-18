@@ -14,10 +14,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wosafe/Dashboard/ContactScreens/phonebook_view.dart';
 
 class Scream extends StatefulWidget {
-  const Scream({Key? key}) : super(key: key);
+  const Scream({super.key});
 
   @override
-  _ScreamState createState() => _ScreamState();
+  State<Scream> createState() => _ScreamState();
 }
 
 class _ScreamState extends State<Scream> {

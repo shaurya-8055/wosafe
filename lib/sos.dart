@@ -71,7 +71,7 @@ Future<void> sendSosSms(String message, {List<String>? only}) async {
 }
 
 /// Cleans a phonebook number for SMS. Indian numbers become +91XXXXXXXXXX;
-/// anything already in +<country> form or unrecognised is kept as typed.
+/// anything already in `+<country>` form or unrecognised is kept as typed.
 String normalizePhone(String raw) {
   final n = raw.replaceAll(RegExp(r'[^+\d]'), '');
   if (n.startsWith('+')) return n;

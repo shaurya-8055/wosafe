@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   runApp(WoSafeWebApp());
 }
 
 class WoSafeWebApp extends StatelessWidget {
+  const WoSafeWebApp({super.key});
+
   @override
   Widget build(BuildContext context) {
     return GetMaterialApp(
@@ -31,13 +31,14 @@ class WoSafeWebApp extends StatelessWidget {
 }
 
 class WebHomePage extends StatefulWidget {
+  const WebHomePage({super.key});
+
   @override
-  _WebHomePageState createState() => _WebHomePageState();
+  State<WebHomePage> createState() => _WebHomePageState();
 }
 
 class _WebHomePageState extends State<WebHomePage> {
   int _selectedIndex = 0;
-  bool _isDemoMode = true;
 
   final List<Widget> _screens = [
     WebDashboardScreen(),
@@ -79,6 +80,8 @@ class _WebHomePageState extends State<WebHomePage> {
 }
 
 class WebDashboardScreen extends StatelessWidget {
+  const WebDashboardScreen({super.key});
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -116,7 +119,7 @@ class WebDashboardScreen extends StatelessWidget {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              Theme.of(context).primaryColor.withOpacity(0.1),
+              Theme.of(context).primaryColor.withValues(alpha: 0.1),
               Colors.white,
             ],
           ),
@@ -142,8 +145,8 @@ class WebDashboardScreen extends StatelessWidget {
           _showSOSDialog(context);
         },
         backgroundColor: Colors.red,
-        child: Icon(Icons.emergency, color: Colors.white, size: 32),
         tooltip: 'Emergency SOS',
+        child: Icon(Icons.emergency, color: Colors.white, size: 32),
       ),
     );
   }
@@ -181,7 +184,7 @@ class WebDashboardScreen extends StatelessWidget {
             Text(
               'Your personal safety companion. Stay connected with loved ones and access emergency services instantly.',
               style: TextStyle(
-                color: Colors.white.withOpacity(0.9),
+                color: Colors.white.withValues(alpha: 0.9),
                 fontSize: 16,
               ),
             ),
@@ -189,7 +192,7 @@ class WebDashboardScreen extends StatelessWidget {
             Container(
               padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.2),
+                color: Colors.white.withValues(alpha: 0.2),
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Text(
@@ -251,7 +254,7 @@ class WebDashboardScreen extends StatelessWidget {
           padding: EdgeInsets.all(16),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
-            color: color.withOpacity(0.1),
+            color: color.withValues(alpha: 0.1),
           ),
           child: Column(
             children: [
@@ -380,7 +383,7 @@ class WebDashboardScreen extends StatelessWidget {
           leading: Container(
             padding: EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
+              color: color.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Icon(icon, color: color),
@@ -406,7 +409,7 @@ class WebDashboardScreen extends StatelessWidget {
           padding: EdgeInsets.all(16),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
-            color: color.withOpacity(0.1),
+            color: color.withValues(alpha: 0.1),
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -490,6 +493,8 @@ class WebDashboardScreen extends StatelessWidget {
 }
 
 class WebFeaturesScreen extends StatelessWidget {
+  const WebFeaturesScreen({super.key});
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -575,6 +580,8 @@ class WebFeaturesScreen extends StatelessWidget {
 }
 
 class WebAboutScreen extends StatelessWidget {
+  const WebAboutScreen({super.key});
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -593,7 +600,7 @@ class WebAboutScreen extends StatelessWidget {
                   Container(
                     padding: EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: Theme.of(context).primaryColor.withOpacity(0.1),
+                      color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Icon(

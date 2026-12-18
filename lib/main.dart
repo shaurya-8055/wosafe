@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:wosafe/theme.dart';
-import 'package:wosafe/Dashboard/Dashboard.dart';
+import 'package:wosafe/Dashboard/dashboard.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wosafe/Onboarding/onboarding_screen.dart';
 
@@ -21,7 +21,7 @@ Future<void> main() async {
 }
 
 class MyApp extends StatefulWidget {
-  const MyApp({Key? key}) : super(key: key);
+  const MyApp({super.key});
 
   @override
   State<MyApp> createState() => _MyAppState();
@@ -77,7 +77,7 @@ class HexColor extends Color {
   static int _getColorFromHex(String hexColor) {
     hexColor = hexColor.toUpperCase().replaceAll('#', '');
     if (hexColor.length == 6) {
-      hexColor = 'FF' + hexColor;
+      hexColor = 'FF$hexColor';
     }
     return int.parse(hexColor, radix: 16);
   }

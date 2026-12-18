@@ -7,7 +7,7 @@ import 'package:wosafe/theme.dart';
 
 /// Pick people from the phonebook to add to the SOS contacts.
 class PhoneBook extends StatefulWidget {
-  const PhoneBook({Key? key}) : super(key: key);
+  const PhoneBook({super.key});
 
   @override
   State<PhoneBook> createState() => _PhoneBookState();

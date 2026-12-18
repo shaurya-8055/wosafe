@@ -3,12 +3,12 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_phone_direct_caller/flutter_phone_direct_caller.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:wosafe/Dashboard/DashWidgets/SafeHome.dart';
-import 'package:wosafe/Dashboard/DashWidgets/Scream.dart';
+import 'package:wosafe/Dashboard/DashWidgets/safe_home.dart';
+import 'package:wosafe/Dashboard/DashWidgets/scream.dart';
 import 'package:wosafe/Fake%20call/fake.dart';
 import 'package:wosafe/HiddenCamera/spy_check.dart';
 import 'package:wosafe/SelfDefence/ho.dart';
-import 'package:wosafe/SwipeButton.dart';
+import 'package:wosafe/swipe_button.dart';
 import 'package:wosafe/blog/blog_screen.dart';
 import 'package:wosafe/plate/plate_screen.dart';
 import 'package:wosafe/theme.dart';
@@ -24,7 +24,7 @@ const _helplines = [
 ];
 
 class Home extends StatefulWidget {
-  const Home({Key? key}) : super(key: key);
+  const Home({super.key});
 
   @override
   State<Home> createState() => _HomeState();

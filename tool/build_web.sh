@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the web preview (GitHub Pages, /wosafe/) of the real app.
 # vosk_flutter_service's web plugin doesn't compile and TFLite needs dart:ffi,
-# so they're dropped from a temporary copy; Scream.dart then gets the AI stubs
+# so they're dropped from a temporary copy; scream.dart then gets the AI stubs
 # (lib/ai/on_device_stub.dart). The ~46 MB of models are left out too.
 # Usage: tool/build_web.sh [out_dir]   (default: build/web-preview)
 set -euo pipefail
