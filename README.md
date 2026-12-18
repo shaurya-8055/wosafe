@@ -216,3 +216,7 @@ flutter test
 - [ ] Store the PIN as a salted hash
 - [ ] Hindi interface
 - [ ] Apply for Google Play's emergency-alert SMS exception, then publish
+
+## 📄 License
+
+MIT licensed. See [LICENSE](LICENSE).
