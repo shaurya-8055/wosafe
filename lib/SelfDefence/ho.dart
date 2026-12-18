@@ -3,8 +3,10 @@ import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 import 'package:wosafe/theme.dart';
 
 class Ho extends StatefulWidget {
+  const Ho({super.key});
+
   @override
-  _HoState createState() => _HoState();
+  State<Ho> createState() => _HoState();
 }
 
 class _HoState extends State<Ho> {
@@ -22,13 +24,13 @@ class _HoState extends State<Ho> {
   ];
   @override
   void initState() {
-    urls.forEach((url) {
+    for (var url in urls) {
       String? videoId = YoutubePlayer.convertUrlToId(url);
       if (videoId != null) {
         _controller = YoutubePlayerController(initialVideoId: videoId);
         _controllers.add(_controller);
       }
-    });
+    }
 
     super.initState();
   }

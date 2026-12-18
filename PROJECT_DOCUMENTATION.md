@@ -147,8 +147,8 @@ WoSafe is a comprehensive women safety mobile application built with Flutter tha
 ```
 lib/
 ├── Dashboard/          # Main app screens
-│   ├── Home.dart       # Home screen with safety features
-│   ├── Dashboard.dart  # Main navigation container
+│   ├── home.dart       # Home screen with safety features
+│   ├── dashboard.dart  # Main navigation container
 │   ├── DashWidgets/    # Reusable dashboard widgets
 │   ├── Settings/       # App settings and about
 │   └── ContactScreens/ # Emergency contacts management

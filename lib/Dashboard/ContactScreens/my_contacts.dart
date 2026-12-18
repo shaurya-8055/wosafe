@@ -12,7 +12,7 @@ const _tints = [
 ];
 
 class MyContactsScreen extends StatefulWidget {
-  const MyContactsScreen({Key? key}) : super(key: key);
+  const MyContactsScreen({super.key});
 
   @override
   State<MyContactsScreen> createState() => _MyContactsScreenState();

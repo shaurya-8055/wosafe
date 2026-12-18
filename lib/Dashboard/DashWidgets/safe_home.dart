@@ -7,10 +7,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wosafe/Dashboard/ContactScreens/phonebook_view.dart';
 
 class SafeHome extends StatefulWidget {
-  const SafeHome({Key? key}) : super(key: key);
+  const SafeHome({super.key});
 
   @override
-  _SafeHomeState createState() => _SafeHomeState();
+  State<SafeHome> createState() => _SafeHomeState();
 }
 
 class _SafeHomeState extends State<SafeHome> {

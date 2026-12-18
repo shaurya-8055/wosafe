@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:wosafe/Dashboard/Settings/AboutCard.dart';
+import 'package:wosafe/Dashboard/Settings/about_card.dart';
 import 'package:wosafe/theme.dart';
 
 class AboutUs extends StatelessWidget {
-  const AboutUs({Key? key}) : super(key: key);
+  const AboutUs({super.key});
 
   @override
   Widget build(BuildContext context) {

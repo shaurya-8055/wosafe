@@ -1,13 +1,13 @@
 import 'package:android_intent_plus/android_intent.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:wosafe/Dashboard/Settings/About.dart';
-import 'package:wosafe/Dashboard/Settings/ChangePin.dart';
+import 'package:wosafe/Dashboard/Settings/about.dart';
+import 'package:wosafe/Dashboard/Settings/change_pin.dart';
 import 'package:wosafe/theme.dart';
 
 /// Shown as a tab in the bottom bar, so it has no back button.
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({Key? key}) : super(key: key);
+  const SettingsScreen({super.key});
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();

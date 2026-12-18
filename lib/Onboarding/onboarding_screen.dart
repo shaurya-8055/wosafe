@@ -1,12 +1,12 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:wosafe/Dashboard/Dashboard.dart';
+import 'package:wosafe/Dashboard/dashboard.dart';
 import 'package:wosafe/Onboarding/onboarding_contents.dart';
 import 'package:wosafe/theme.dart';
 
 class Onboarding extends StatefulWidget {
-  const Onboarding({Key? key}) : super(key: key);
+  const Onboarding({super.key});
 
   @override
   State<Onboarding> createState() => _OnboardingState();

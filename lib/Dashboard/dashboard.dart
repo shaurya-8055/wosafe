@@ -1,32 +1,29 @@
 // import 'package:camera_platform_interface/src/types/camera_description.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_phone_direct_caller/flutter_phone_direct_caller.dart';
-import 'package:flutter/services.dart';
 // import 'package:alan_voice/alan_voice.dart';
-import 'package:permission_handler/permission_handler.dart' as appPermissions;
+import 'package:permission_handler/permission_handler.dart' as app_permissions;
 // PinPut deprecated path; use pinput modern widget
 import 'package:wosafe/shake_detector.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wosafe/sos.dart';
 import 'package:wosafe/sos_countdown.dart';
 import 'package:wosafe/theme.dart';
-import 'package:wosafe/Dashboard/Home.dart';
+import 'package:wosafe/Dashboard/home.dart';
 import 'package:wosafe/blog/blog_screen.dart';
-import 'package:wosafe/Dashboard/Settings/SettingsScreen.dart';
-import 'package:wosafe/Dashboard/ContactScreens/MyContacts.dart';
+import 'package:wosafe/Dashboard/Settings/settings_screen.dart';
+import 'package:wosafe/Dashboard/ContactScreens/my_contacts.dart';
 
 class Dashboard extends StatefulWidget {
   final int pageIndex;
-  const Dashboard({Key? key, this.pageIndex = 0}) : super(key: key);
+  const Dashboard({super.key, this.pageIndex = 0});
 
   @override
-  _DashboardState createState() => _DashboardState(currentPage: pageIndex);
+  State<Dashboard> createState() => _DashboardState();
 }
 
 class _DashboardState extends State<Dashboard>
     with SingleTickerProviderStateMixin {
-  _DashboardState({this.currentPage = 0});
-
   // (icon, label, screen). SOS sits between index 1 and 2.
   final _tabs = <(IconData, String, Widget)>[
     (Icons.home_rounded, "Home", const Home()),
@@ -39,7 +36,7 @@ class _DashboardState extends State<Dashboard>
     duration: const Duration(milliseconds: 1800),
   );
   bool alerted = false;
-  int currentPage = 0;
+  late int currentPage = widget.pageIndex;
   late SharedPreferences prefs;
   late ShakeDetector _shake;
   final TextEditingController _pinPutController = TextEditingController();
@@ -72,10 +69,11 @@ class _DashboardState extends State<Dashboard>
 
   checkAlertSharedPreferences() async {
     prefs = await SharedPreferences.getInstance();
-    if (mounted)
+    if (mounted) {
       setState(() {
         alerted = prefs.getBool("alerted") ?? false;
       });
+    }
   }
 
   @override
@@ -236,11 +234,11 @@ class _DashboardState extends State<Dashboard>
     // One batched request; asking from several places at once makes
     // permission_handler throw "a request is already running".
     await [
-      appPermissions.Permission.location,
-      appPermissions.Permission.contacts,
-      appPermissions.Permission.phone,
-      appPermissions.Permission.sms,
-      appPermissions.Permission.microphone,
+      app_permissions.Permission.location,
+      app_permissions.Permission.contacts,
+      app_permissions.Permission.phone,
+      app_permissions.Permission.sms,
+      app_permissions.Permission.microphone,
     ].request();
   }
 
